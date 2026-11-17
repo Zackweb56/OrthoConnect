@@ -7,7 +7,12 @@ export const ownerNav = [
 
 export const cabinetNav = [
   { label: "Dashboard", href: "/dashboard", icon: "LayoutDashboard" },
-  { label: "Patients", href: "/patients", icon: "UsersRound" },
+  {
+    label: "Patients",
+    href: "/patients",
+    icon: "UsersRound",
+    permission: "patients.view",
+  },
   { label: "Appointments", href: "/appointments", icon: "CalendarDays" },
   { label: "Sessions", href: "/sessions", icon: "Clock3" },
   { label: "Clinical Records", href: "/clinical-records", icon: "FolderHeart" },

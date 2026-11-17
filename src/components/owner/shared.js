@@ -30,10 +30,14 @@ export class ApiRequestError extends Error {
 export async function apiRequest(url, options) {
   let response;
   try {
+    const isFormData =
+      typeof FormData !== "undefined" && options?.body instanceof FormData;
     response = await fetch(url, {
       ...options,
       headers: {
-        ...(options?.body ? { "Content-Type": "application/json" } : {}),
+        ...(options?.body && !isFormData
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...options?.headers,
       },
     });

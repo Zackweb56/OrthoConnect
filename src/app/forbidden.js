@@ -9,12 +9,13 @@ export default function ForbiddenPage() {
     <main className="grid min-h-screen place-items-center bg-canvas p-4 text-fg">
       <Card className="w-full max-w-lg">
         <CardHeader>
-          <CardTitle>403 — Aucun cabinet actif associé</CardTitle>
+          <CardTitle>403 — Accès refusé</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted">
-            Votre compte n’est associé à aucun cabinet actif. Contactez
-            l’administrateur de votre cabinet pour obtenir l’accès.
+            Votre compte ne dispose pas d’un accès actif à cette ressource.
+            Vérifiez que vous utilisez le bon cabinet et contactez son
+            administrateur si votre accès devrait être actif.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button asChild variant="outline">

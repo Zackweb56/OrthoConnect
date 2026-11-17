@@ -1,0 +1,1097 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Pencil, Upload, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  FieldError,
+  getFieldError,
+  RequiredLabel,
+} from "@/components/shared/form-fields";
+import {
+  ConfirmDialog,
+  ErrorBanner,
+  LoadingState,
+  Modal,
+  apiRequest,
+  formatDate,
+  notifyToast,
+} from "@/components/owner/shared";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatPatientAge } from "@/lib/patient-format";
+
+const emptyMedicalProfile = {
+  medicalHistory: "",
+  surgicalHistory: "",
+  familyHistory: "",
+  developmentHistory: "",
+  currentMedications: "",
+  allergies: "",
+  referralSource: "",
+  referringDoctor: "",
+  freeTextNotes: "",
+};
+
+const documentKinds = {
+  MEDICAL_REPORT: "Rapport médical",
+  SCHOOL_REPORT: "Rapport scolaire",
+  AUDIOGRAM: "Audiogramme",
+  IMAGING: "Imagerie",
+  CONSENT: "Consentement",
+  OTHER: "Autre",
+};
+
+const medicalFieldLabels = {
+  medicalHistory: "Antécédents médicaux",
+  surgicalHistory: "Antécédents chirurgicaux",
+  familyHistory: "Antécédents familiaux",
+  developmentHistory: "Historique du développement",
+  currentMedications: "Médicaments actuels",
+  allergies: "Allergies",
+  referralSource: "Origine de l’orientation",
+  referringDoctor: "Médecin référent",
+  freeTextNotes: "Notes complémentaires",
+};
+
+const patientStatuses = {
+  ACTIVE: { label: "Actif", variant: "success" },
+  INACTIVE: { label: "Inactif", variant: "warning" },
+  ARCHIVED: { label: "Archivé", variant: "secondary" },
+};
+
+const tabs = [
+  { id: "overview", label: "Aperçu" },
+  { id: "information", label: "Informations" },
+  { id: "guardian", label: "Tuteur" },
+  { id: "medical", label: "Dossier médical" },
+  { id: "documents", label: "Documents" },
+  { id: "assessments", label: "Bilans" },
+  { id: "appointments", label: "Rendez-vous" },
+  { id: "sessions", label: "Séances" },
+  { id: "plans", label: "Plans thérapeutiques" },
+  { id: "payments", label: "Packages & Paiements" },
+];
+
+export function PatientDetail({ clinicSlug, patientId, permissions }) {
+  const [patient, setPatient] = useState(null);
+  const [documents, setDocuments] = useState([]);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [documentsRefresh, setDocumentsRefresh] = useState(0);
+  const [documentError, setDocumentError] = useState("");
+  const [editMode, setEditMode] = useState(null);
+  const [form, setForm] = useState({});
+  const [medicalProfile, setMedicalProfile] = useState(emptyMedicalProfile);
+  const [documentForm, setDocumentForm] = useState({
+    kind: "OTHER",
+    file: null,
+    visibleToGuardian: false,
+    notes: "",
+  });
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [pendingDocumentDelete, setPendingDocumentDelete] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/api/cabinet/patients/${patientId}`)
+      .then(({ patient: loadedPatient }) => {
+        if (!active) return;
+        setPatient(loadedPatient);
+        setMedicalProfile(
+          Object.fromEntries(
+            Object.keys(emptyMedicalProfile).map((field) => [
+              field,
+              loadedPatient.medicalProfile?.[field] ?? "",
+            ]),
+          ),
+        );
+        setError("");
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [patientId, refresh]);
+
+  useEffect(() => {
+    if (!permissions.canViewDocuments) return undefined;
+    let active = true;
+    apiRequest(`/api/cabinet/patients/${patientId}/documents`)
+      .then(({ documents: loadedDocuments }) => {
+        if (active) {
+          setDocuments(loadedDocuments);
+          setDocumentError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setDocumentError(requestError.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [documentsRefresh, patientId, permissions.canViewDocuments]);
+
+  function reloadPatient() {
+    setIsLoading(true);
+    setRefresh((value) => value + 1);
+  }
+
+  function reloadDocuments() {
+    setDocumentsRefresh((value) => value + 1);
+  }
+
+  function openPatientEdit() {
+    setForm({
+      firstName: patient.firstName,
+      lastName: patient.lastName,
+      gender: patient.gender ?? "",
+      birthDate: patient.birthDate
+        ? new Date(patient.birthDate).toISOString().slice(0, 10)
+        : "",
+      birthDateApprox: patient.birthDateApprox,
+      status: patient.status,
+      notes: patient.notes ?? "",
+    });
+    setFieldErrors({});
+    setEditMode("patient");
+  }
+
+  function openGuardianEdit() {
+    setForm({
+      firstName: patient.guardian.firstName,
+      lastName: patient.guardian.lastName,
+      relationship: patient.guardian.relationship ?? "",
+      phonePrimary: patient.guardian.phonePrimary,
+      phoneSecondary: patient.guardian.phoneSecondary ?? "",
+      email: patient.guardian.email ?? "",
+      address: patient.guardian.address ?? "",
+      notes: patient.guardian.notes ?? "",
+    });
+    setFieldErrors({});
+    setEditMode("guardian");
+  }
+
+  function openDocumentEdit(document) {
+    setForm({
+      notes: document.notes ?? "",
+      visibleToGuardian: document.visibleToGuardian,
+    });
+    setEditMode("document");
+    setDocumentForm((current) => ({ ...current, editingDocument: document }));
+  }
+
+  function updateForm(field, value) {
+    setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function saveRecord(event) {
+    event.preventDefault();
+    setIsSaving(true);
+    setError("");
+    setFieldErrors({});
+    try {
+      if (editMode === "patient") {
+        await apiRequest(`/api/cabinet/patients/${patientId}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            ...form,
+            gender: form.gender || null,
+            birthDate: form.birthDate || null,
+          }),
+        });
+        notifyToast("Les informations du patient ont été mises à jour.");
+      } else if (editMode === "guardian") {
+        await apiRequest(`/api/cabinet/patients/${patientId}/guardian`, {
+          method: "PATCH",
+          body: JSON.stringify(form),
+        });
+        notifyToast("Les informations du tuteur ont été mises à jour.");
+      } else {
+        await apiRequest(
+          `/api/cabinet/patients/${patientId}/documents/${documentForm.editingDocument.id}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(form),
+          },
+        );
+        notifyToast("Le document a été mis à jour.");
+        reloadDocuments();
+      }
+      setEditMode(null);
+      reloadPatient();
+    } catch (requestError) {
+      setError(requestError.message);
+      setFieldErrors(requestError.fieldErrors ?? {});
+      notifyToast(requestError.message, "error");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function saveMedicalProfile(event) {
+    event.preventDefault();
+    setIsSaving(true);
+    setError("");
+    setFieldErrors({});
+    try {
+      const { medicalProfile: savedProfile } = await apiRequest(
+        `/api/cabinet/patients/${patientId}/medical-profile`,
+        {
+          method: "PUT",
+          body: JSON.stringify(medicalProfile),
+        },
+      );
+      setPatient((current) => ({ ...current, medicalProfile: savedProfile }));
+      notifyToast("Le dossier médical a été enregistré.");
+      setEditMode(null);
+    } catch (requestError) {
+      setError(requestError.message);
+      setFieldErrors(requestError.fieldErrors ?? {});
+      notifyToast(requestError.message, "error");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function uploadDocument(event) {
+    event.preventDefault();
+    setIsSaving(true);
+    setDocumentError("");
+    setFieldErrors({});
+    const body = new FormData();
+    body.set("kind", documentForm.kind);
+    body.set("file", documentForm.file);
+    body.set("visibleToGuardian", String(documentForm.visibleToGuardian));
+    body.set("notes", documentForm.notes);
+    try {
+      await apiRequest(`/api/cabinet/patients/${patientId}/documents`, {
+        method: "POST",
+        body,
+      });
+      notifyToast("Le document a été téléversé.");
+      setEditMode(null);
+      setDocumentForm({
+        kind: "OTHER",
+        file: null,
+        visibleToGuardian: false,
+        notes: "",
+      });
+      reloadDocuments();
+    } catch (requestError) {
+      setDocumentError(requestError.message);
+      setFieldErrors(requestError.fieldErrors ?? {});
+      notifyToast(requestError.message, "error");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function confirmDeleteDocument() {
+    if (!pendingDocumentDelete) return;
+    setIsSaving(true);
+    setDocumentError("");
+    try {
+      await apiRequest(
+        `/api/cabinet/patients/${patientId}/documents/${pendingDocumentDelete.id}`,
+        { method: "DELETE" },
+      );
+      notifyToast("Le document a été supprimé.");
+      setPendingDocumentDelete(null);
+      reloadDocuments();
+    } catch (requestError) {
+      setDocumentError(requestError.message);
+      notifyToast(requestError.message, "error");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (isLoading && !patient) return <LoadingState />;
+
+  const visibleTabs = tabs.filter(
+    ({ id }) => id !== "documents" || permissions.canViewDocuments,
+  );
+  const status = patientStatuses[patient?.status] ?? {
+    label: patient?.status ?? "—",
+    variant: "secondary",
+  };
+
+  return (
+    <section className="space-y-5">
+      <header className="flex flex-row items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h2 className="text-xl font-semibold sm:text-2xl">
+            {patient ? `${patient.firstName} ${patient.lastName}` : "Dossier patient"}
+          </h2>
+          {patient && <Badge variant={status.variant}>{status.label}</Badge>}
+          {patient && <Badge variant="outline">{patient.patientCode}</Badge>}
+        </div>
+
+        <div className="shrink-0">
+          <Button
+            asChild
+            variant="ghost"
+            className="-mr-2 gap-1 text-muted hover:text-foreground sm:mr-0"
+          >
+            <Link href={`/${encodeURIComponent(clinicSlug)}/patients`}>
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+              Retour
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      <ErrorBanner message={error} />
+
+      {patient && (
+        <>
+          <nav
+            aria-label="Sections du dossier patient"
+            className="flex gap-2 overflow-x-auto border-b border-line pb-2"
+          >
+            {visibleTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={activeTab === tab.id ? "page" : undefined}
+                onClick={() => setActiveTab(tab.id)}
+                className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  activeTab === tab.id
+                    ? "bg-primary text-primary-fg"
+                    : "bg-surface text-fg hover:bg-surface-soft"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+
+          {activeTab === "overview" && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <PatientSummary
+                patient={patient}
+                canUpdate={permissions.canUpdate}
+                onEdit={openPatientEdit}
+              />
+              <GuardianSummary
+                guardian={patient.guardian}
+                canUpdate={permissions.canUpdate}
+                onEdit={openGuardianEdit}
+              />
+            </div>
+          )}
+
+          {activeTab === "information" && (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="min-w-0">Informations du patient</CardTitle>
+                {permissions.canUpdate && (
+                  <Button type="button" variant="outline" className="shrink-0 self-end sm:self-auto" onClick={openPatientEdit}>
+                    <Pencil aria-hidden="true" />
+                    Modifier le patient
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent>
+                <DefinitionList
+                  items={[
+                    ["Prénom", patient.firstName],
+                    ["Nom", patient.lastName],
+                    ["Genre", genderLabel(patient.gender)],
+                    [
+                      "Date de naissance",
+                      patient.birthDate ? (
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span>
+                            {formatDate(patient.birthDate)}
+                            {patient.birthDateApprox ? " (approximative)" : ""}
+                          </span>
+                          <Badge variant="secondary">
+                            {patient.birthDateApprox ? "≈ " : ""}
+                            {formatPatientAge(patient.birthDate)}
+                          </Badge>
+                        </span>
+                      ) : (
+                        "—"
+                      ),
+                    ],
+                    [
+                      "Statut",
+                      <span
+                        key="status"
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <Badge variant={status.variant}>{status.label}</Badge>
+                        <Badge variant="outline">{patient.patientCode}</Badge>
+                      </span>,
+                    ],
+                    ["Notes", patient.notes || "—"],
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "guardian" && (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="min-w-0">Informations du tuteur</CardTitle>
+                {permissions.canUpdate && (
+                  <Button type="button" variant="outline" className="shrink-0 self-end sm:self-auto" onClick={openGuardianEdit}>
+                    <Pencil aria-hidden="true" />
+                    Modifier le tuteur
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent>
+                <DefinitionList
+                  items={[
+                    ["Prénom", patient.guardian.firstName],
+                    ["Nom", patient.guardian.lastName],
+                    ["Lien avec le patient", patient.guardian.relationship || "—"],
+                    ["Téléphone principal", patient.guardian.phonePrimary],
+                    ["Téléphone secondaire", patient.guardian.phoneSecondary || "—"],
+                    ["Adresse e-mail", patient.guardian.email || "—"],
+                    ["Adresse", patient.guardian.address || "—"],
+                    ["Notes", patient.guardian.notes || "—"],
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "medical" && (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="min-w-0">Dossier médical</CardTitle>
+                {permissions.canUpdate && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="shrink-0 self-end sm:self-auto"
+                    onClick={() => {
+                      setFieldErrors({});
+                      setEditMode("medical");
+                    }}
+                  >
+                    <Pencil aria-hidden="true" />
+                    Modifier le dossier médical
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent>
+                <DefinitionList
+                  items={Object.entries(medicalFieldLabels).map(([field, label]) => [
+                    label,
+                    medicalProfile[field] || "—",
+                  ])}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "documents" && permissions.canViewDocuments && (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="min-w-0">Documents</CardTitle>
+                {permissions.canUploadDocuments && (
+                  <Button
+                    type="button"
+                    className="self-end sm:self-auto"
+                    onClick={() => {
+                      setDocumentError("");
+                      setDocumentForm({
+                        kind: "OTHER",
+                        file: null,
+                        visibleToGuardian: false,
+                        notes: "",
+                      });
+                      setEditMode("upload");
+                    }}
+                  >
+                    <Upload aria-hidden="true" />
+                    Téléverser un document
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <ErrorBanner message={documentError} />
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Nom du fichier</TableHead>
+                        <TableHead>Taille</TableHead>
+                        <TableHead>Visible par le tuteur</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {documents.length ? (
+                        documents.map((document) => (
+                          <TableRow key={document.id}>
+                            <TableCell>
+                              {documentKinds[document.kind] ?? document.kind}
+                            </TableCell>
+                            <TableCell>{document.fileName}</TableCell>
+                            <TableCell>{formatFileSize(document.sizeBytes)}</TableCell>
+                            <TableCell>
+                              {document.visibleToGuardian ? "Oui" : "Non"}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-1">
+                                {permissions.canUpdate && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => openDocumentEdit(document)}
+                                  >
+                                    Modifier
+                                  </Button>
+                                )}
+                                {permissions.canDeleteDocuments && (
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="destructive"
+                                    aria-label={`Supprimer ${document.fileName}`}
+                                    onClick={() =>
+                                      setPendingDocumentDelete(document)
+                                    }
+                                  >
+                                    <Trash2 aria-hidden="true" />
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell
+                            colSpan={5}
+                            className="h-24 text-center text-muted"
+                          >
+                            Aucun document pour ce patient.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {[
+            "assessments",
+            "appointments",
+            "sessions",
+            "plans",
+            "payments",
+          ].includes(activeTab) && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  {tabs.find(({ id }) => id === activeTab)?.label}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted">
+                  Disponible dans une étape ultérieure.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+
+      {editMode && editMode !== "upload" && (
+        <Modal
+          title={
+            editMode === "patient"
+              ? "Modifier le patient"
+              : editMode === "guardian"
+                ? "Modifier le tuteur"
+                : editMode === "medical"
+                  ? "Modifier le dossier médical"
+                  : "Modifier le document"
+          }
+          onClose={() => !isSaving && setEditMode(null)}
+        >
+          <form
+            onSubmit={editMode === "medical" ? saveMedicalProfile : saveRecord}
+            className="space-y-4"
+          >
+            <ErrorBanner message={error} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {editMode === "medical" ? (
+                Object.entries(medicalFieldLabels).map(([field, label]) => (
+                  <TextAreaField
+                    key={field}
+                    id={`medical-${field}`}
+                    label={label}
+                    value={medicalProfile[field] ?? ""}
+                    error={getFieldError(fieldErrors, field)}
+                    onChange={(value) =>
+                      setMedicalProfile((current) => ({
+                        ...current,
+                        [field]: value,
+                      }))
+                    }
+                  />
+                ))
+              ) : editMode === "patient" ? (
+                <>
+                  <TextField
+                    id="edit-firstName"
+                    label="Prénom"
+                    required
+                    value={form.firstName}
+                    error={getFieldError(fieldErrors, "firstName")}
+                    onChange={(value) => updateForm("firstName", value)}
+                  />
+                  <TextField
+                    id="edit-lastName"
+                    label="Nom"
+                    required
+                    value={form.lastName}
+                    error={getFieldError(fieldErrors, "lastName")}
+                    onChange={(value) => updateForm("lastName", value)}
+                  />
+                  <SelectField
+                    id="edit-gender"
+                    label="Genre"
+                    value={form.gender}
+                    options={[
+                      ["", "Non renseigné"],
+                      ["FEMALE", "Féminin"],
+                      ["MALE", "Masculin"],
+                      ["OTHER", "Autre"],
+                    ]}
+                    onChange={(value) => updateForm("gender", value)}
+                  />
+                  <TextField
+                    id="edit-birthDate"
+                    label="Date de naissance"
+                    type="date"
+                    value={form.birthDate}
+                    error={getFieldError(fieldErrors, "birthDate")}
+                    onChange={(value) => updateForm("birthDate", value)}
+                  />
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={form.birthDateApprox}
+                      onChange={(event) =>
+                        updateForm("birthDateApprox", event.target.checked)
+                      }
+                      className="size-4 accent-primary"
+                    />
+                    Date de naissance approximative
+                  </label>
+                  <SelectField
+                    id="edit-status"
+                    label="Statut"
+                    value={form.status}
+                    options={[
+                      ["ACTIVE", "Actif"],
+                      ["INACTIVE", "Inactif"],
+                      ["ARCHIVED", "Archivé"],
+                    ]}
+                    onChange={(value) => updateForm("status", value)}
+                  />
+                  <TextField
+                    id="edit-notes"
+                    label="Notes"
+                    value={form.notes}
+                    onChange={(value) => updateForm("notes", value)}
+                  />
+                </>
+              ) : editMode === "guardian" ? (
+                <>
+                  <TextField
+                    id="guardian-firstName"
+                    label="Prénom"
+                    required
+                    value={form.firstName}
+                    error={getFieldError(fieldErrors, "firstName")}
+                    onChange={(value) => updateForm("firstName", value)}
+                  />
+                  <TextField
+                    id="guardian-lastName"
+                    label="Nom"
+                    required
+                    value={form.lastName}
+                    error={getFieldError(fieldErrors, "lastName")}
+                    onChange={(value) => updateForm("lastName", value)}
+                  />
+                  <TextField
+                    id="guardian-phonePrimary"
+                    label="Téléphone principal"
+                    required
+                    type="tel"
+                    value={form.phonePrimary}
+                    error={getFieldError(fieldErrors, "phonePrimary")}
+                    onChange={(value) => updateForm("phonePrimary", value)}
+                  />
+                  <TextField
+                    id="guardian-phoneSecondary"
+                    label="Téléphone secondaire"
+                    type="tel"
+                    value={form.phoneSecondary}
+                    onChange={(value) => updateForm("phoneSecondary", value)}
+                  />
+                  <TextField
+                    id="guardian-relationship"
+                    label="Lien avec le patient"
+                    value={form.relationship}
+                    onChange={(value) => updateForm("relationship", value)}
+                  />
+                  <TextField
+                    id="guardian-email"
+                    label="Adresse e-mail"
+                    type="email"
+                    value={form.email}
+                    error={getFieldError(fieldErrors, "email")}
+                    onChange={(value) => updateForm("email", value)}
+                  />
+                  <TextField
+                    id="guardian-address"
+                    label="Adresse"
+                    value={form.address}
+                    onChange={(value) => updateForm("address", value)}
+                  />
+                  <TextField
+                    id="guardian-notes"
+                    label="Notes"
+                    value={form.notes}
+                    onChange={(value) => updateForm("notes", value)}
+                  />
+                </>
+              ) : (
+                <>
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form.visibleToGuardian)}
+                      onChange={(event) =>
+                        updateForm("visibleToGuardian", event.target.checked)
+                      }
+                      className="size-4 accent-primary"
+                    />
+                    Visible par le tuteur
+                  </label>
+                  <TextField
+                    id="document-notes"
+                    label="Notes"
+                    value={form.notes}
+                    onChange={(value) => updateForm("notes", value)}
+                  />
+                </>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setEditMode(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={isSaving}>
+                {editMode === "medical"
+                  ? "Enregistrer le dossier médical"
+                  : "Enregistrer"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {editMode === "upload" && (
+        <Modal
+          title="Téléverser un document"
+          onClose={() => !isSaving && setEditMode(null)}
+        >
+          <form onSubmit={uploadDocument} className="space-y-4">
+            <ErrorBanner message={documentError} />
+            <SelectField
+              id="document-kind"
+              label="Type de document"
+              value={documentForm.kind}
+              options={Object.entries(documentKinds)}
+              onChange={(kind) =>
+                setDocumentForm((current) => ({ ...current, kind }))
+              }
+            />
+            <div className="space-y-2">
+              <RequiredLabel htmlFor="document-file" required>
+                Fichier
+              </RequiredLabel>
+              <Input
+                id="document-file"
+                type="file"
+                required
+                onChange={(event) =>
+                  setDocumentForm((current) => ({
+                    ...current,
+                    file: event.target.files?.[0] ?? null,
+                  }))
+                }
+              />
+              <FieldError>{getFieldError(fieldErrors, "file")}</FieldError>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={documentForm.visibleToGuardian}
+                onChange={(event) =>
+                  setDocumentForm((current) => ({
+                    ...current,
+                    visibleToGuardian: event.target.checked,
+                  }))
+                }
+                className="size-4 accent-primary"
+              />
+              Visible par le tuteur
+            </label>
+            <TextField
+              id="document-upload-notes"
+              label="Notes"
+              value={documentForm.notes}
+              onChange={(notes) =>
+                setDocumentForm((current) => ({ ...current, notes }))
+              }
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setEditMode(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={isSaving || !documentForm.file}>
+                Téléverser
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {pendingDocumentDelete && (
+        <ConfirmDialog
+          title="Supprimer le document"
+          description={`Voulez-vous supprimer « ${pendingDocumentDelete.fileName} » ?`}
+          confirmLabel="Supprimer"
+          variant="destructive"
+          isLoading={isSaving}
+          onCancel={() => setPendingDocumentDelete(null)}
+          onConfirm={confirmDeleteDocument}
+        />
+      )}
+    </section>
+  );
+}
+
+function PatientSummary({ patient, canUpdate, onEdit }) {
+  const status = patientStatuses[patient.status] ?? {
+    label: patient.status,
+    variant: "secondary",
+  };
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <CardTitle className="min-w-0">Patient</CardTitle>
+        {canUpdate && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="shrink-0 self-end sm:self-auto"
+            onClick={onEdit}
+          >
+            <Pencil aria-hidden="true" />
+            Modifier le patient
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        <DefinitionList
+          items={[
+            ["Nom complet", `${patient.firstName} ${patient.lastName}`],
+            ["Genre", genderLabel(patient.gender)],
+            [
+              "Date de naissance",
+              patient.birthDate ? (
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>
+                    {formatDate(patient.birthDate)}
+                    {patient.birthDateApprox ? " (approximative)" : ""}
+                  </span>
+                  <Badge variant="secondary">
+                    {patient.birthDateApprox ? "≈ " : ""}
+                    {formatPatientAge(patient.birthDate)}
+                  </Badge>
+                </span>
+              ) : (
+                "—"
+              ),
+            ],
+            [
+              "Statut",
+              <span key="status" className="flex flex-wrap items-center gap-2">
+                <Badge variant={status.variant}>{status.label}</Badge>
+                <Badge variant="outline">{patient.patientCode}</Badge>
+              </span>,
+            ],
+            ["Notes", patient.notes || "—"],
+          ]}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+function GuardianSummary({ guardian, canUpdate, onEdit }) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <CardTitle className="min-w-0">Tuteur</CardTitle>
+        {canUpdate && (
+          <Button type="button" size="sm" variant="outline" className="shrink-0 self-end sm:self-auto" onClick={onEdit}>
+            <Pencil aria-hidden="true" />
+            Modifier le tuteur
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        <DefinitionList
+          items={[
+            ["Nom complet", `${guardian.firstName} ${guardian.lastName}`],
+            ["Lien avec le patient", guardian.relationship || "—"],
+            ["Téléphone principal", guardian.phonePrimary],
+            ["Téléphone secondaire", guardian.phoneSecondary || "—"],
+            ["Adresse e-mail", guardian.email || "—"],
+          ]}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+function DefinitionList({ items }) {
+  return (
+    <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      {items.map(([label, value], index) => (
+        <div key={`${label}-${index}`} className="min-w-0 rounded-lg border border-line/70 bg-surface-soft/50 p-3">
+          <dt className="text-xs font-medium uppercase tracking-wide text-muted">
+            {label}
+          </dt>
+          <dd className="mt-1 break-words text-sm font-medium">{value || "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  required = false,
+  type = "text",
+  error,
+}) {
+  return (
+    <div className="space-y-2">
+      <RequiredLabel htmlFor={id} required={required}>
+        {label}
+      </RequiredLabel>
+      <Input
+        id={id}
+        type={type}
+        value={value ?? ""}
+        required={required}
+        aria-invalid={Boolean(error)}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <FieldError>{error}</FieldError>
+    </div>
+  );
+}
+
+function TextAreaField({ id, label, value, onChange, error }) {
+  return (
+    <div className="space-y-2">
+      <RequiredLabel htmlFor={id}>{label}</RequiredLabel>
+      <textarea
+        id={id}
+        rows={3}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      />
+      <FieldError>{error}</FieldError>
+    </div>
+  );
+}
+
+function SelectField({ id, label, value, options, onChange }) {
+  return (
+    <div className="space-y-2">
+      <RequiredLabel htmlFor={id}>{label}</RequiredLabel>
+      <select
+        id={id}
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+      >
+        {options.map(([optionValue, optionLabel]) => (
+          <option key={optionValue || "empty"} value={optionValue}>
+            {optionLabel}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function genderLabel(gender) {
+  return {
+    MALE: "Masculin",
+    FEMALE: "Féminin",
+    OTHER: "Autre",
+  }[gender] ?? "Non renseigné";
+}
+
+function formatFileSize(sizeBytes) {
+  if (sizeBytes < 1024) return `${sizeBytes} o`;
+  if (sizeBytes < 1024 * 1024) return `${(sizeBytes / 1024).toFixed(1)} Ko`;
+  return `${(sizeBytes / (1024 * 1024)).toFixed(1)} Mo`;
+}

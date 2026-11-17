@@ -1010,7 +1010,12 @@ function roleLabel(role) {
 }
 
 function permissionGroupLabel(group) {
-  const labels = { Users: "Utilisateurs", Roles: "Rôles", Clinic: "Cabinet" };
+  const labels = {
+    Users: "Utilisateurs",
+    Roles: "Rôles",
+    Clinic: "Cabinet",
+    Patients: "Patients",
+  };
   return labels[group] ?? "Autres permissions";
 }
 
@@ -1024,6 +1029,13 @@ function permissionLabel(permission) {
     "roles.manage": "Gérer les rôles",
     "clinic.view": "Consulter le profil du cabinet",
     "clinic.update": "Modifier le profil du cabinet",
+    "patients.view": "Consulter les patients",
+    "patients.create": "Créer des patients",
+    "patients.update": "Modifier les patients et leurs dossiers",
+    "patients.delete": "Supprimer les patients",
+    "patients.documents.view": "Consulter les documents des patients",
+    "patients.documents.upload": "Ajouter des documents aux dossiers patients",
+    "patients.documents.delete": "Supprimer les documents des patients",
   };
   return labels[permission] ?? "Permission";
 }

@@ -1,5 +1,5 @@
 generator client {
-  provider        = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -21,7 +21,8 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  clinicUsers ClinicUser[]
+  clinicUsers              ClinicUser[]
+  uploadedPatientDocuments PatientDocument[]
 
   @@map("users")
 }
@@ -42,10 +43,13 @@ model Clinic {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
-  subscriptions Subscription[]
-  payments      Payment[]
-  users         ClinicUser[]
-  roles         Role[]
+  subscriptions    Subscription[]
+  payments         Payment[]
+  users            ClinicUser[]
+  roles            Role[]
+  guardians        Guardian[]
+  patients         Patient[]
+  patientDocuments PatientDocument[]
 
   @@map("clinics")
 }
@@ -68,12 +72,12 @@ model ClinicUser {
 }
 
 model Role {
-  id              String           @id @default(cuid())
-  name            String
-  isSystem        Boolean          @default(false) @map("is_system")
-  clinicId        String?          @map("clinic_id")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
+  id        String   @id @default(cuid())
+  name      String
+  isSystem  Boolean  @default(false) @map("is_system")
+  clinicId  String?  @map("clinic_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   clinic          Clinic?          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   rolePermissions RolePermission[]
@@ -93,11 +97,11 @@ model Permission {
 }
 
 model RolePermission {
-  roleId       String     @map("role_id")
-  permissionId String     @map("permission_id")
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
 
-  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
   @@index([permissionId])
@@ -145,7 +149,7 @@ model Payment {
   subscriptionId String    @map("subscription_id")
   amount         Decimal   @db.Decimal(10, 2)
   currency       String    @default("MAD")
-  status          String    // 'pending' | 'paid' | 'failed'
+  status         String // 'pending' | 'paid' | 'failed'
   method         String? // 'cash' | 'bank_transfer' | null while pending
   reference      String?
   paidAt         DateTime? @map("paid_at")
@@ -160,4 +164,131 @@ model Payment {
   subscription Subscription @relation(fields: [subscriptionId], references: [id])
 
   @@map("payments")
+}
+
+model Guardian {
+  id             String  @id @default(cuid())
+  clinicId       String  @map("clinic_id")
+  firstName      String  @map("first_name")
+  lastName       String  @map("last_name")
+  relationship   String?
+  phonePrimary   String  @map("phone_primary")
+  phoneSecondary String? @map("phone_secondary")
+  email          String?
+  address        String?
+  notes          String? @db.Text
+
+  patients Patient[]
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+
+  @@index([clinicId])
+  @@index([clinicId, phonePrimary])
+  @@index([clinicId, lastName, firstName])
+  @@map("guardians")
+}
+
+model Patient {
+  id              String        @id @default(cuid())
+  clinicId        String        @map("clinic_id")
+  guardianId      String        @map("guardian_id")
+  patientCode     String        @map("patient_code")
+  firstName       String        @map("first_name")
+  lastName        String        @map("last_name")
+  gender          Gender?
+  birthDate       DateTime?     @map("birth_date")
+  birthDateApprox Boolean       @default(false) @map("birth_date_approx")
+  status          PatientStatus @default(ACTIVE)
+  notes           String?       @db.Text
+
+  guardian       Guardian               @relation(fields: [guardianId], references: [id])
+  clinic         Clinic                 @relation(fields: [clinicId], references: [id])
+  medicalProfile PatientMedicalProfile?
+  documents      PatientDocument[]
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@unique([clinicId, patientCode])
+  @@index([clinicId])
+  @@index([clinicId, guardianId])
+  @@index([clinicId, status])
+  @@index([clinicId, lastName, firstName])
+  @@map("patients")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum PatientStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+model PatientMedicalProfile {
+  id                 String  @id @default(cuid())
+  patientId          String  @unique @map("patient_id")
+  medicalHistory     String? @map("medical_history") @db.Text
+  surgicalHistory    String? @map("surgical_history") @db.Text
+  familyHistory      String? @map("family_history") @db.Text
+  developmentHistory String? @map("development_history") @db.Text
+  currentMedications String? @map("current_medications") @db.Text
+  allergies          String? @db.Text
+  referralSource     String? @map("referral_source")
+  referringDoctor    String? @map("referring_doctor")
+  freeTextNotes      String? @map("free_text_notes") @db.Text
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("patient_medical_profiles")
+}
+
+model PatientDocument {
+  id                String       @id @default(cuid())
+  clinicId          String       @map("clinic_id")
+  patientId         String       @map("patient_id")
+  uploadedById      String       @map("uploaded_by_id")
+  kind              DocumentKind
+  fileName          String       @map("file_name")
+  mimeType          String       @map("mime_type")
+  storageKey        String       @map("storage_key")
+  sizeBytes         Int          @map("size_bytes")
+  visibleToGuardian Boolean      @default(false) @map("visible_to_guardian")
+  notes             String?      @db.Text
+
+  patient    Patient @relation(fields: [patientId], references: [id])
+  clinic     Clinic  @relation(fields: [clinicId], references: [id])
+  uploadedBy User    @relation(fields: [uploadedById], references: [id])
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId])
+  @@index([patientId])
+  @@map("patient_documents")
+}
+
+enum DocumentKind {
+  MEDICAL_REPORT
+  SCHOOL_REPORT
+  AUDIOGRAM
+  IMAGING
+  CONSENT
+  OTHER
 }

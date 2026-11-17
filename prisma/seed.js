@@ -55,6 +55,13 @@ const permissions = [
   { name: "roles.manage", group: "Roles" },
   { name: "clinic.view", group: "Clinic" },
   { name: "clinic.update", group: "Clinic" },
+  { name: "patients.view", group: "Patients" },
+  { name: "patients.create", group: "Patients" },
+  { name: "patients.update", group: "Patients" },
+  { name: "patients.delete", group: "Patients" },
+  { name: "patients.documents.view", group: "Patients" },
+  { name: "patients.documents.upload", group: "Patients" },
+  { name: "patients.documents.delete", group: "Patients" },
 ];
 
 async function seedClinicRolesAndPermissions() {
@@ -99,6 +106,22 @@ async function seedClinicRolesAndPermissions() {
         })),
       });
     }
+  }
+
+  const clinicAdminRoles = await prisma.role.findMany({
+    where: { name: "clinic_admin", isSystem: true },
+    select: { id: true },
+  });
+  const patientPermissionIds = permissions
+    .filter(({ name }) => name.startsWith("patients."))
+    .map(({ name }) => permissionsByName.get(name).id);
+  if (clinicAdminRoles.length && patientPermissionIds.length) {
+    await prisma.rolePermission.createMany({
+      data: clinicAdminRoles.flatMap(({ id: roleId }) =>
+        patientPermissionIds.map((permissionId) => ({ roleId, permissionId })),
+      ),
+      skipDuplicates: true,
+    });
   }
 
   console.info("Clinic roles and permissions are ready.");
