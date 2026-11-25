@@ -22,7 +22,8 @@ const emptyPasswords = {
   confirmPassword: "",
 };
 
-export function AccountSettings() {
+export function AccountSettings({ clinicSlug }) {
+  const base = `/api/clinic/${encodeURIComponent(clinicSlug)}`;
   const router = useRouter();
   const [user, setUser] = useState(emptyUser);
   const [passwords, setPasswords] = useState(emptyPasswords);
@@ -33,7 +34,7 @@ export function AccountSettings() {
 
   useEffect(() => {
     let active = true;
-    apiRequest("/api/cabinet/account/profile")
+    apiRequest(`${base}/account/profile`)
       .then(({ user: profile }) => {
         if (active) setUser({ name: profile.name ?? "", email: profile.email ?? "" });
       })
@@ -46,7 +47,7 @@ export function AccountSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [base]);
 
   function updateUser(event) {
     const { name, value } = event.target;
@@ -67,7 +68,7 @@ export function AccountSettings() {
       const body = { ...user };
       if (Object.values(passwords).some(Boolean)) Object.assign(body, passwords);
       const { user: savedUser } = await apiRequest(
-        "/api/cabinet/account/profile",
+        `${base}/account/profile`,
         { method: "PATCH", body: JSON.stringify(body) },
       );
       setUser({ name: savedUser.name ?? "", email: savedUser.email ?? "" });

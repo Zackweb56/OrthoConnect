@@ -40,6 +40,17 @@ export default async function PatientPage({ params }) {
         canViewDocuments: grants.includes("patients.documents.view"),
         canUploadDocuments: grants.includes("patients.documents.upload"),
         canDeleteDocuments: grants.includes("patients.documents.delete"),
+        canViewAppointments: grants.includes("appointments.view"),
+        canCreateAppointments: grants.includes("appointments.create"),
+        canUpdateAppointments: grants.includes("appointments.update"),
+        canCancelAppointments: grants.includes("appointments.cancel"),
+        canCheckInAppointments: grants.includes("appointments.check_in"),
+        canMarkNoShowAppointments: grants.includes("appointments.mark_no_show"),
+        canViewSessions: grants.includes("sessions.view"),
+        canCompleteSessions: grants.includes("sessions.complete"),
+        canCreateSessionNotes: grants.includes("session_notes.create"),
+        canUpdateSessionNotes: grants.includes("session_notes.update"),
+        canDeleteSessionNotes: grants.includes("session_notes.delete"),
       }}
     />
   );

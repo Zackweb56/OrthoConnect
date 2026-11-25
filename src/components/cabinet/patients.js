@@ -1,28 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BadgeCheck, ChevronRight, Search, UserRound, Loader2, Pencil, Phone, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Tooltip } from "@/components/ui/tooltip";
 import { DataTable } from "@/components/shared/data-table";
 import { formatPatientAge } from "@/lib/patient-format";
+import { GuardianCreateFields, PatientFormModal, PatientIdentityFields } from "@/components/cabinet/patient-create-fields";
 import {
   FieldError,
   getFieldError,
-  RequiredFieldsNotice,
   RequiredLabel,
 } from "@/components/shared/form-fields";
 import {
   ConfirmDialog,
   ErrorBanner,
   LoadingState,
-  Modal,
   apiRequest,
   formatDate,
+  formatDateTime,
   notifyToast,
 } from "@/components/owner/shared";
 
@@ -52,7 +52,7 @@ const patientStatuses = {
 };
 
 export function PatientsManagement({ clinicSlug, permissions }) {
-  const router = useRouter();
+  const base = `/api/clinic/${encodeURIComponent(clinicSlug)}`;
   const [isSearchingGuardian, setIsSearchingGuardian] = useState(false);
   const [patients, setPatients] = useState([]);
   const [total, setTotal] = useState(0);
@@ -80,7 +80,7 @@ export function PatientsManagement({ clinicSlug, permissions }) {
       search,
       status,
     });
-    apiRequest(`/api/cabinet/patients?${query}`)
+    apiRequest(`${base}/patients?${query}`)
       .then((data) => {
         if (!active) return;
         setPatients(data.patients);
@@ -96,19 +96,17 @@ export function PatientsManagement({ clinicSlug, permissions }) {
     return () => {
       active = false;
     };
-  }, [page, refresh, search, status]);
+  }, [base, page, refresh, search, status]);
 
   useEffect(() => {
     if (!dialog || dialog.mode !== "create" || guardianSearch.trim().length < 2) {
-      setIsSearchingGuardian(false);
       return undefined;
     }
 
     let active = true;
-    setIsSearchingGuardian(true);
     const timer = window.setTimeout(() => {
       const query = new URLSearchParams({ search: guardianSearch.trim() });
-      apiRequest(`/api/cabinet/guardians?${query}`)
+      apiRequest(`${base}/guardians?${query}`)
         .then(({ guardians }) => {
           if (active) {
             setGuardianMatches(guardians);
@@ -126,7 +124,7 @@ export function PatientsManagement({ clinicSlug, permissions }) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [dialog, guardianSearch]);
+  }, [base, dialog, guardianSearch]);
 
   function reload() {
     setError("");
@@ -189,16 +187,18 @@ export function PatientsManagement({ clinicSlug, permissions }) {
             ? { existingGuardianId: selectedGuardian.id }
             : { guardian }),
         };
-        const { patient } = await apiRequest("/api/cabinet/patients", {
+        await apiRequest(`${base}/patients`, {
           method: "POST",
           body: JSON.stringify(payload),
         });
         notifyToast("Le patient a été créé.");
         setDialog(null);
+        setStatus("all");
+        setSearch("");
+        setPage(1);
         reload();
-        router.push(`/${encodeURIComponent(clinicSlug)}/patients/${patient.id}`);
       } else {
-        await apiRequest(`/api/cabinet/patients/${dialog.patient.id}`, {
+        await apiRequest(`${base}/patients/${dialog.patient.id}`, {
           method: "PATCH",
           body: JSON.stringify({
             ...form,
@@ -224,7 +224,7 @@ export function PatientsManagement({ clinicSlug, permissions }) {
     setIsSaving(true);
     setError("");
     try {
-      await apiRequest(`/api/cabinet/patients/${pendingDelete.id}`, {
+      await apiRequest(`${base}/patients/${pendingDelete.id}`, {
         method: "DELETE",
       });
       notifyToast("Le patient a été supprimé.");
@@ -243,29 +243,38 @@ export function PatientsManagement({ clinicSlug, permissions }) {
   }
 
   const columns = [
-    { key: "patientCode", label: "Code" },
+    {
+      key: "patientCode",
+      label: "Code",
+      render: (patient) => (
+        <Tooltip content={patient.patientCode} side="top">
+          <span tabIndex={0} className="block max-w-28 truncate">{patient.patientCode}</span>
+        </Tooltip>
+      ),
+    },
     {
       key: "name",
       label: "Patient",
       render: (patient) => (
-        <Link
-          href={`/${encodeURIComponent(clinicSlug)}/patients/${patient.id}`}
-          className="font-semibold text-primary hover:underline"
-        >
-          {patient.firstName} {patient.lastName}
-        </Link>
+        <Tooltip content={`${patient.firstName} ${patient.lastName}`} side="top">
+          <div className="max-w-56 min-w-0">
+            <Link
+              href={`/${encodeURIComponent(clinicSlug)}/patients/${patient.id}`}
+              className="block truncate font-semibold text-primary hover:underline"
+            >
+              {patient.firstName} {patient.lastName}
+            </Link>
+            <p className="mt-1 truncate text-xs text-muted">
+              <span className="font-medium">Tuteur :</span> {patient.guardian.firstName} {patient.guardian.lastName}
+            </p>
+          </div>
+        </Tooltip>
       ),
-    },
-    {
-      key: "guardian",
-      label: "Tuteur",
-      render: (patient) =>
-        `${patient.guardian.firstName} ${patient.guardian.lastName}`,
     },
     {
       key: "guardianPhone",
       label: "Téléphone du tuteur",
-      render: (patient) => patient.guardian.phonePrimary,
+      render: (patient) => <Tooltip content={patient.guardian.phonePrimary} side="top"><span tabIndex={0} className="block max-w-40 truncate">{patient.guardian.phonePrimary}</span></Tooltip>,
     },
     {
       key: "birthDate",
@@ -281,6 +290,11 @@ export function PatientsManagement({ clinicSlug, permissions }) {
           )}
         </div>
       ),
+    },
+    {
+      key: "createdAt",
+      label: "Créé le",
+      render: (patient) => formatDateTime(patient.createdAt),
     },
     {
       key: "status",
@@ -348,29 +362,45 @@ export function PatientsManagement({ clinicSlug, permissions }) {
 
       <ErrorBanner message={error} />
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle>Liste des patients</CardTitle>
-            <label className="flex items-center gap-2 text-sm font-medium">
-              Statut
-              <select
-                value={status}
-                onChange={(event) => {
-                  setIsLoading(true);
-                  setStatus(event.target.value);
-                  setPage(1);
-                }}
-                className="h-10 rounded-lg border border-line bg-surface px-3 text-sm"
-              >
-                <option value="all">Tous</option>
-                <option value="ACTIVE">Actif</option>
-                <option value="INACTIVE">Inactif</option>
-                <option value="ARCHIVED">Archivé</option>
-              </select>
-            </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1.5 text-sm font-medium">
+          Rechercher un patient
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <Input
+              aria-label="Rechercher un patient"
+              value={search}
+              onChange={(event) => {
+                setIsLoading(true);
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              className="ps-9"
+              placeholder="Nom, code ou téléphone"
+            />
           </div>
-        </CardHeader>
+        </label>
+        <label className="block space-y-1.5 text-sm font-medium">
+          Statut
+          <select
+            value={status}
+            onChange={(event) => {
+              setIsLoading(true);
+              setStatus(event.target.value);
+              setPage(1);
+            }}
+            className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+          >
+            <option value="all">Tous les statuts</option>
+            <option value="ACTIVE">Actif</option>
+            <option value="INACTIVE">Inactif</option>
+            <option value="ARCHIVED">Archivé</option>
+          </select>
+        </label>
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle>Liste des patients</CardTitle></CardHeader>
         <CardContent>
           {isLoading && patients.length === 0 ? (
             <LoadingState />
@@ -382,8 +412,9 @@ export function PatientsManagement({ clinicSlug, permissions }) {
               page={page}
               pageSize={10}
               search={search}
-              sortBy="lastName"
-              sortDirection="asc"
+              showSearch={false}
+              sortBy="createdAt"
+              sortDirection="desc"
               onSearch={(value) => {
                 setIsLoading(true);
                 setSearch(value);
@@ -402,13 +433,14 @@ export function PatientsManagement({ clinicSlug, permissions }) {
       </Card>
 
       {dialog && (
-        <Modal
+        <PatientFormModal
           title={dialog.mode === "create" ? "Nouveau patient" : "Modifier le patient"}
-          onClose={() => !isSaving && setDialog(null)}
+          onClose={() => setDialog(null)}
+          onSubmit={savePatient}
+          isSaving={isSaving}
+          error={error}
+          submitLabel={dialog.mode === "create" ? "Créer le patient" : "Enregistrer"}
         >
-          <form onSubmit={savePatient} className="space-y-5">
-            <ErrorBanner message={error} />
-            <RequiredFieldsNotice />
             {dialog.mode === "create" ? (
               <>
                 <fieldset className="space-y-4">
@@ -480,6 +512,9 @@ export function PatientsManagement({ clinicSlug, permissions }) {
                               if (value.trim().length < 2) {
                                 setGuardianMatches([]);
                                 setGuardianLookupError("");
+                                setIsSearchingGuardian(false);
+                              } else {
+                                setIsSearchingGuardian(true);
                               }
                             }}
                             placeholder="Rechercher par nom ou téléphone"
@@ -540,66 +575,12 @@ export function PatientsManagement({ clinicSlug, permissions }) {
                             </div>
                           )}
                       </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <FormField
-                          id="guardianFirstName"
-                          label="Prénom"
-                          required
-                          value={form.guardian.firstName}
-                          error={getFieldError(fieldErrors, "guardian.firstName")}
-                          onChange={(value) => updateGuardianForm("firstName", value)}
-                        />
-                        <FormField
-                          id="guardianLastName"
-                          label="Nom"
-                          required
-                          value={form.guardian.lastName}
-                          error={getFieldError(fieldErrors, "guardian.lastName")}
-                          onChange={(value) => updateGuardianForm("lastName", value)}
-                        />
-                        <FormField
-                          id="guardianPhonePrimary"
-                          label="Téléphone principal"
-                          required
-                          type="tel"
-                          value={form.guardian.phonePrimary}
-                          error={getFieldError(fieldErrors, "guardian.phonePrimary")}
-                          onChange={(value) => updateGuardianForm("phonePrimary", value)}
-                        />
-                        <FormField
-                          id="guardianPhoneSecondary"
-                          label="Téléphone secondaire"
-                          type="tel"
-                          value={form.guardian.phoneSecondary}
-                          onChange={(value) => updateGuardianForm("phoneSecondary", value)}
-                        />
-                        <FormField
-                          id="guardianRelationship"
-                          label="Lien avec le patient"
-                          value={form.guardian.relationship}
-                          onChange={(value) => updateGuardianForm("relationship", value)}
-                        />
-                        <FormField
-                          id="guardianEmail"
-                          label="Adresse e-mail"
-                          type="email"
-                          value={form.guardian.email}
-                          error={getFieldError(fieldErrors, "guardian.email")}
-                          onChange={(value) => updateGuardianForm("email", value)}
-                        />
-                        <FormField
-                          id="guardianAddress"
-                          label="Adresse"
-                          value={form.guardian.address}
-                          onChange={(value) => updateGuardianForm("address", value)}
-                        />
-                        <FormField
-                          id="guardianNotes"
-                          label="Notes sur le tuteur"
-                          value={form.guardian.notes}
-                          onChange={(value) => updateGuardianForm("notes", value)}
-                        />
-                      </div>
+                      <GuardianCreateFields
+                        guardian={form.guardian}
+                        errors={fieldErrors}
+                        update={updateGuardianForm}
+                        idPrefix="patient-create-guardian"
+                      />
                     </>
                   )}
                 </fieldset>
@@ -618,21 +599,7 @@ export function PatientsManagement({ clinicSlug, permissions }) {
                 includeStatus
               />
             )}
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSaving}
-                onClick={() => setDialog(null)}
-              >
-                Annuler
-              </Button>
-              <Button type="submit" disabled={isSaving}>
-                {dialog.mode === "create" ? "Créer le patient" : "Enregistrer"}
-              </Button>
-            </div>
-          </form>
-        </Modal>
+        </PatientFormModal>
       )}
 
       {pendingDelete && (
@@ -651,82 +618,7 @@ export function PatientsManagement({ clinicSlug, permissions }) {
 }
 
 function PatientFields({ form, errors, update, includeStatus }) {
-  return (
-    <fieldset className="space-y-4">
-      <legend className="text-base font-semibold">Patient</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField
-          id="patientFirstName"
-          label="Prénom"
-          required
-          value={form.firstName}
-          error={getFieldError(errors, "firstName")}
-          onChange={(value) => update("firstName", value)}
-        />
-        <FormField
-          id="patientLastName"
-          label="Nom"
-          required
-          value={form.lastName}
-          error={getFieldError(errors, "lastName")}
-          onChange={(value) => update("lastName", value)}
-        />
-        <div className="space-y-2">
-          <RequiredLabel htmlFor="patientGender">Genre</RequiredLabel>
-          <select
-            id="patientGender"
-            value={form.gender}
-            onChange={(event) => update("gender", event.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
-          >
-            <option value="">Non renseigné</option>
-            <option value="FEMALE">Féminin</option>
-            <option value="MALE">Masculin</option>
-            <option value="OTHER">Autre</option>
-          </select>
-          <FieldError>{getFieldError(errors, "gender")}</FieldError>
-        </div>
-        <FormField
-          id="patientBirthDate"
-          label="Date de naissance"
-          type="date"
-          value={form.birthDate}
-          error={getFieldError(errors, "birthDate")}
-          onChange={(value) => update("birthDate", value)}
-        />
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={form.birthDateApprox}
-            onChange={(event) => update("birthDateApprox", event.target.checked)}
-            className="size-4 accent-primary"
-          />
-          Date de naissance approximative
-        </label>
-        {includeStatus && (
-          <div className="space-y-2">
-            <RequiredLabel htmlFor="patientStatus">Statut</RequiredLabel>
-            <select
-              id="patientStatus"
-              value={form.status}
-              onChange={(event) => update("status", event.target.value)}
-              className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
-            >
-              <option value="ACTIVE">Actif</option>
-              <option value="INACTIVE">Inactif</option>
-              <option value="ARCHIVED">Archivé</option>
-            </select>
-          </div>
-        )}
-        <FormField
-          id="patientNotes"
-          label="Notes"
-          value={form.notes}
-          onChange={(value) => update("notes", value)}
-        />
-      </div>
-    </fieldset>
-  );
+  return <PatientIdentityFields form={form} update={update} errors={errors} includeStatus={includeStatus} idPrefix="patient-record" />;
 }
 
 function FormField({
@@ -748,6 +640,7 @@ function FormField({
         type={type}
         value={value ?? ""}
         required={required}
+        placeholder={type === "date" ? undefined : `Saisir ${label.toLocaleLowerCase("fr-FR")}`}
         aria-invalid={Boolean(error)}
         onChange={(event) => onChange(event.target.value)}
       />

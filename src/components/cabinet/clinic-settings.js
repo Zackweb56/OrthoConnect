@@ -63,7 +63,8 @@ function normalizeOpeningHours(value) {
   );
 }
 
-export function ClinicSettings({ canUpdate }) {
+export function ClinicSettings({ clinicSlug, canUpdate }) {
+  const base = `/api/clinic/${encodeURIComponent(clinicSlug)}`;
   const [profile, setProfile] = useState(emptyProfile);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -72,7 +73,7 @@ export function ClinicSettings({ canUpdate }) {
 
   useEffect(() => {
     let active = true;
-    apiRequest("/api/cabinet/settings/profile")
+    apiRequest(`${base}/settings/profile`)
       .then(({ clinic }) => {
         if (active) {
           setProfile({
@@ -96,7 +97,7 @@ export function ClinicSettings({ canUpdate }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [base]);
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -104,7 +105,7 @@ export function ClinicSettings({ canUpdate }) {
     setFieldErrors({});
     setIsSaving(true);
     try {
-      const { clinic } = await apiRequest("/api/cabinet/settings/profile", {
+      const { clinic } = await apiRequest(`${base}/settings/profile`, {
         method: "PATCH",
         body: JSON.stringify({
           name: profile.name,

@@ -40,6 +40,7 @@ export function DataTable({
   onSearch,
   onSort,
   onPageChange,
+  showSearch = true,
   emptyMessage = "Aucun résultat.",
   isLoading = false,
 }) {
@@ -65,19 +66,21 @@ export function DataTable({
 
   return (
     <div className="space-y-4">
-      <div className="relative max-w-sm">
-        <Search
-          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-          aria-hidden="true"
-        />
-        <Input
-          aria-label="Rechercher"
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          className="ps-9"
-          placeholder="Rechercher…"
-        />
-      </div>
+      {showSearch && (
+        <div className="relative max-w-sm">
+          <Search
+            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <Input
+            aria-label="Rechercher"
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+            className="ps-9"
+            placeholder="Rechercher…"
+          />
+        </div>
+      )}
       <div aria-busy={isLoading}>
         <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface sm:block">
           <Table className="min-w-max text-xs sm:text-sm">

@@ -56,7 +56,7 @@ export async function apiRequest(url, options) {
       .join(" ");
     throw new ApiRequestError(
       [
-        payload.error ?? `La requête a échoué (${response.status}).`,
+        payload.message ?? payload.error ?? `La requête a échoué (${response.status}).`,
         fieldSummary,
         ...(payload.details?.formErrors ?? []),
       ]
@@ -198,6 +198,7 @@ export function ConfirmDialog({
   onCancel,
   isLoading = false,
 }) {
+  const ConfirmIcon = variant === "destructive" ? TriangleAlert : variant === "success" ? CheckCircle2 : Check;
   return (
     <Modal title={title} onClose={() => !isLoading && onCancel()}>
       <div className="space-y-5">
@@ -219,7 +220,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
           >
             {isLoading && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-            {!isLoading && <Check aria-hidden="true" />}
+            {!isLoading && <ConfirmIcon aria-hidden="true" />}
             {confirmLabel}
           </Button>
         </div>

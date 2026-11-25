@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "cn"
 import { Slot } from "radix-ui"
+import { Tooltip } from "@/components/ui/tooltip";
 
 const badgeVariants = cva(
   "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-invalid:border-danger aria-invalid:ring-danger/20 [&>svg]:pointer-events-none [&>svg]:size-3!",
@@ -35,17 +36,21 @@ function Badge({
   className,
   variant = "default",
   asChild = false,
+  title,
+  tooltipSide = "top",
   ...props
 }) {
   const Comp = asChild ? Slot.Root : "span"
 
-  return (
+  const badge = (
     <Comp
       data-slot="badge"
       data-variant={variant}
+      tabIndex={title ? 0 : undefined}
       className={cn(badgeVariants({ variant }), className)}
       {...props} />
   );
+  return title ? <Tooltip content={title} side={tooltipSide}>{badge}</Tooltip> : badge;
 }
 
 export { Badge, badgeVariants }

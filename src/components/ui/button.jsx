@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "cn"
 import { Slot } from "radix-ui"
+import { Tooltip } from "@/components/ui/tooltip";
 
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-3 aria-invalid:ring-danger/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -9,6 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-fg hover:bg-primary-hover",
+        success: "bg-success/10 text-success hover:bg-success/20 focus-visible:ring-success/25",
+        info: "bg-info/10 text-info hover:bg-info/20 focus-visible:ring-info/25",
         outline:
           "border-line bg-surface hover:bg-surface-soft hover:text-fg aria-expanded:bg-surface-soft aria-expanded:text-fg",
         secondary:
@@ -46,21 +49,23 @@ function Button({
   size = "default",
   asChild = false,
   title,
+  tooltipSide = "top",
   ...props
 }) {
   const Comp = asChild ? Slot.Root : "button"
   const tooltipTitle =
     title ?? props["aria-label"] ?? getTextContent(props.children);
 
-  return (
+  const button = (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      title={tooltipTitle || undefined}
+      title={props.disabled ? title : undefined}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props} />
   );
+  return tooltipTitle ? <Tooltip content={tooltipTitle} side={tooltipSide}>{button}</Tooltip> : button;
 }
 
 function getTextContent(children) {

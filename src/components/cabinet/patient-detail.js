@@ -30,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatPatientAge } from "@/lib/patient-format";
+import { PatientAppointmentTabs } from "@/components/cabinet/patient-appointments";
 
 const emptyMedicalProfile = {
   medicalHistory: "",
@@ -84,6 +85,7 @@ const tabs = [
 ];
 
 export function PatientDetail({ clinicSlug, patientId, permissions }) {
+  const base = `/api/clinic/${encodeURIComponent(clinicSlug)}`;
   const [patient, setPatient] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [activeTab, setActiveTab] = useState("overview");
@@ -106,8 +108,13 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab) setActiveTab(tab);
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    apiRequest(`/api/cabinet/patients/${patientId}`)
+    apiRequest(`${base}/patients/${patientId}`)
       .then(({ patient: loadedPatient }) => {
         if (!active) return;
         setPatient(loadedPatient);
@@ -130,12 +137,12 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     return () => {
       active = false;
     };
-  }, [patientId, refresh]);
+  }, [base, patientId, refresh]);
 
   useEffect(() => {
     if (!permissions.canViewDocuments) return undefined;
     let active = true;
-    apiRequest(`/api/cabinet/patients/${patientId}/documents`)
+    apiRequest(`${base}/patients/${patientId}/documents`)
       .then(({ documents: loadedDocuments }) => {
         if (active) {
           setDocuments(loadedDocuments);
@@ -148,7 +155,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     return () => {
       active = false;
     };
-  }, [documentsRefresh, patientId, permissions.canViewDocuments]);
+  }, [base, documentsRefresh, patientId, permissions.canViewDocuments]);
 
   function reloadPatient() {
     setIsLoading(true);
@@ -210,7 +217,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     setFieldErrors({});
     try {
       if (editMode === "patient") {
-        await apiRequest(`/api/cabinet/patients/${patientId}`, {
+        await apiRequest(`${base}/patients/${patientId}`, {
           method: "PATCH",
           body: JSON.stringify({
             ...form,
@@ -220,14 +227,14 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
         });
         notifyToast("Les informations du patient ont été mises à jour.");
       } else if (editMode === "guardian") {
-        await apiRequest(`/api/cabinet/patients/${patientId}/guardian`, {
+        await apiRequest(`${base}/patients/${patientId}/guardian`, {
           method: "PATCH",
           body: JSON.stringify(form),
         });
         notifyToast("Les informations du tuteur ont été mises à jour.");
       } else {
         await apiRequest(
-          `/api/cabinet/patients/${patientId}/documents/${documentForm.editingDocument.id}`,
+          `${base}/patients/${patientId}/documents/${documentForm.editingDocument.id}`,
           {
             method: "PATCH",
             body: JSON.stringify(form),
@@ -254,7 +261,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     setFieldErrors({});
     try {
       const { medicalProfile: savedProfile } = await apiRequest(
-        `/api/cabinet/patients/${patientId}/medical-profile`,
+        `${base}/patients/${patientId}/medical-profile`,
         {
           method: "PUT",
           body: JSON.stringify(medicalProfile),
@@ -283,7 +290,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     body.set("visibleToGuardian", String(documentForm.visibleToGuardian));
     body.set("notes", documentForm.notes);
     try {
-      await apiRequest(`/api/cabinet/patients/${patientId}/documents`, {
+      await apiRequest(`${base}/patients/${patientId}/documents`, {
         method: "POST",
         body,
       });
@@ -311,7 +318,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     setDocumentError("");
     try {
       await apiRequest(
-        `/api/cabinet/patients/${patientId}/documents/${pendingDocumentDelete.id}`,
+        `${base}/patients/${patientId}/documents/${pendingDocumentDelete.id}`,
         { method: "DELETE" },
       );
       notifyToast("Le document a été supprimé.");
@@ -328,7 +335,10 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   if (isLoading && !patient) return <LoadingState />;
 
   const visibleTabs = tabs.filter(
-    ({ id }) => id !== "documents" || permissions.canViewDocuments,
+    ({ id }) =>
+      (id !== "documents" || permissions.canViewDocuments) &&
+      (id !== "appointments" || permissions.canViewAppointments) &&
+      (id !== "sessions" || permissions.canViewSessions),
   );
   const status = patientStatuses[patient?.status] ?? {
     label: patient?.status ?? "—",
@@ -604,13 +614,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
             </Card>
           )}
 
-          {[
-            "assessments",
-            "appointments",
-            "sessions",
-            "plans",
-            "payments",
-          ].includes(activeTab) && (
+          {["assessments", "plans", "payments"].includes(activeTab) && (
             <Card>
               <CardHeader>
                 <CardTitle>
@@ -623,6 +627,16 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                 </p>
               </CardContent>
             </Card>
+          )}
+
+          {(activeTab === "appointments" || activeTab === "sessions") && (
+            <PatientAppointmentTabs
+              activeTab={activeTab}
+              clinicSlug={clinicSlug}
+              patientId={patientId}
+              patient={patient}
+              permissions={permissions}
+            />
           )}
         </>
       )}

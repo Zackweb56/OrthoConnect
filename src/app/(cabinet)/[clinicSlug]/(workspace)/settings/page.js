@@ -8,7 +8,8 @@ import { redirect } from "next/navigation";
 
 export const instant = false;
 
-export default async function SettingsPage({ searchParams }) {
+export default async function SettingsPage({ params, searchParams }) {
+  const { clinicSlug } = await params;
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const permissions = await getSessionPermissions(session, prisma);
@@ -52,9 +53,9 @@ export default async function SettingsPage({ searchParams }) {
         </nav>
         <div className="min-w-0">
           {activeSection === "clinic" ? (
-            <ClinicSettings canUpdate={permissions.includes("clinic.update")} />
+            <ClinicSettings clinicSlug={clinicSlug} canUpdate={permissions.includes("clinic.update")} />
           ) : (
-            <AccountSettings />
+            <AccountSettings clinicSlug={clinicSlug} />
           )}
         </div>
       </div>

@@ -53,6 +53,7 @@ export default async function ClinicWorkspaceLayout({ children, params }) {
       nav={nav}
       title={context.clinic.name}
       user={{ ...session.user, role: context.role }}
+      clinicId={context.clinic.id}
       permissions={permissions}
     >
       {children}

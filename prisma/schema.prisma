@@ -23,25 +23,29 @@ model User {
 
   clinicUsers              ClinicUser[]
   uploadedPatientDocuments PatientDocument[]
+  appointmentsCreated      Appointment[]     @relation("AppointmentCreatedBy")
+  appointmentsCancelled    Appointment[]     @relation("AppointmentCancelledBy")
+  sessionNotes             SessionNote[]
 
   @@map("users")
 }
 
 model Clinic {
-  id           String    @id @default(cuid())
-  name         String
-  slug         String    @unique
-  logoPath     String?   @map("logo_path")
-  phone        String?
-  email        String?
-  address      String?
-  city         String?
-  timezone     String    @default("Africa/Casablanca")
-  openingHours Json?     @map("opening_hours")
-  isActive     Boolean   @default(true) @map("is_active")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime? @map("deleted_at")
+  id                String    @id @default(cuid())
+  name              String
+  slug              String    @unique
+  logoPath          String?   @map("logo_path")
+  phone             String?
+  email             String?
+  address           String?
+  city              String?
+  timezone          String    @default("Africa/Casablanca")
+  openingHours      Json?     @map("opening_hours")
+  specialistReadyAt DateTime? @map("specialist_ready_at")
+  isActive          Boolean   @default(true) @map("is_active")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
 
   subscriptions    Subscription[]
   payments         Payment[]
@@ -50,6 +54,9 @@ model Clinic {
   guardians        Guardian[]
   patients         Patient[]
   patientDocuments PatientDocument[]
+  appointments     Appointment[]
+  sessions         Session[]
+  waitingPatients  WaitingPatient[]
 
   @@map("clinics")
 }
@@ -206,10 +213,13 @@ model Patient {
   status          PatientStatus @default(ACTIVE)
   notes           String?       @db.Text
 
-  guardian       Guardian               @relation(fields: [guardianId], references: [id])
-  clinic         Clinic                 @relation(fields: [clinicId], references: [id])
-  medicalProfile PatientMedicalProfile?
-  documents      PatientDocument[]
+  guardian        Guardian               @relation(fields: [guardianId], references: [id])
+  clinic          Clinic                 @relation(fields: [clinicId], references: [id])
+  medicalProfile  PatientMedicalProfile?
+  documents       PatientDocument[]
+  appointments    Appointment[]
+  sessions        Session[]
+  waitingPatients WaitingPatient[]
 
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -292,3 +302,159 @@ enum DocumentKind {
   CONSENT
   OTHER
 }
+
+model Appointment {
+  id                 String            @id @default(cuid())
+  clinicId           String            @map("clinic_id")
+  patientId          String            @map("patient_id")
+  startAt            DateTime          @map("start_at")
+  endAt              DateTime          @map("end_at")
+  durationMinutes    Int               @map("duration_minutes")
+  status             AppointmentStatus @default(SCHEDULED)
+  type               AppointmentType
+  source             AppointmentSource @default(PHONE)
+  notes              String?           @db.Text
+  cancellationReason String?           @map("cancellation_reason") @db.Text
+  cancelledById      String?           @map("cancelled_by_id")
+  reminderSentAt     DateTime?         @map("reminder_sent_at")
+  createdById        String            @map("created_by_id")
+
+  patient      Patient         @relation(fields: [patientId], references: [id])
+  clinic       Clinic          @relation(fields: [clinicId], references: [id])
+  cancelledBy  User?           @relation("AppointmentCancelledBy", fields: [cancelledById], references: [id])
+  createdBy    User            @relation("AppointmentCreatedBy", fields: [createdById], references: [id])
+  sessions     Session[]
+  waitingEntry WaitingPatient?
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId, startAt])
+  @@index([clinicId, status])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+  RESCHEDULED
+}
+
+enum AppointmentType {
+  INITIAL_CONSULTATION
+  ASSESSMENT_SESSION
+  THERAPY_SESSION
+  FOLLOW_UP
+  OTHER
+}
+
+enum AppointmentSource {
+  PHONE
+  WALK_IN
+  PORTAL
+  REFERRAL
+  OTHER
+}
+
+model Session {
+  id              String        @id @default(cuid())
+  clinicId        String        @map("clinic_id")
+  patientId       String        @map("patient_id")
+  appointmentId   String?       @map("appointment_id")
+  startedAt       DateTime      @map("started_at")
+  endedAt         DateTime?     @map("ended_at")
+  durationMinutes Int?          @map("duration_minutes")
+  kind            SessionKind
+  status          SessionStatus @default(IN_PROGRESS)
+  billable        Boolean       @default(true)
+  notes           String?       @db.Text
+
+  patient      Patient         @relation(fields: [patientId], references: [id])
+  appointment  Appointment?    @relation(fields: [appointmentId], references: [id])
+  clinic       Clinic          @relation(fields: [clinicId], references: [id])
+  sessionNotes SessionNote[]
+  waitingEntry WaitingPatient?
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId, startedAt])
+  @@index([patientId])
+  @@index([appointmentId])
+  @@map("sessions")
+}
+
+enum SessionKind {
+  ASSESSMENT
+  THERAPY
+  CONSULTATION
+  OTHER
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  INTERRUPTED
+}
+
+model SessionNote {
+  id                String  @id @default(cuid())
+  sessionId         String  @map("session_id")
+  authorId          String  @map("author_id")
+  content           String  @db.Text
+  visibleToGuardian Boolean @default(false) @map("visible_to_guardian")
+
+  session Session @relation(fields: [sessionId], references: [id])
+  author  User    @relation(fields: [authorId], references: [id])
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([sessionId])
+  @@map("session_notes")
+}
+
+model WaitingPatient {
+  id            String        @id @default(cuid())
+  clinicId      String        @map("clinic_id")
+  patientId     String        @map("patient_id")
+  arrivedAt     DateTime      @default(now()) @map("arrived_at")
+  status        WaitingStatus @default(WAITING)
+  notes         String?       @db.Text
+  calledAt      DateTime?     @map("called_at")
+  sessionId     String?       @unique @map("session_id")
+  appointmentId String?       @unique @map("appointment_id")
+
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  clinic      Clinic       @relation(fields: [clinicId], references: [id])
+  session     Session?     @relation(fields: [sessionId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId, status, arrivedAt])
+  @@index([patientId])
+  @@map("waiting_patients")
+}
+
+enum WaitingStatus {
+  WAITING
+  CALLED
+  DONE
+  CANCELLED
+}
+
