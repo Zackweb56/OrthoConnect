@@ -51,6 +51,10 @@ export default async function PatientPage({ params }) {
         canCreateSessionNotes: grants.includes("session_notes.create"),
         canUpdateSessionNotes: grants.includes("session_notes.update"),
         canDeleteSessionNotes: grants.includes("session_notes.delete"),
+        canViewAssessments: grants.includes("assessments.view"),
+        canCreateAssessments: grants.includes("assessments.create"),
+        canUpdateAssessments: grants.includes("assessments.update"),
+        canFinalizeAssessments: grants.includes("assessments.finalize"),
       }}
     />
   );

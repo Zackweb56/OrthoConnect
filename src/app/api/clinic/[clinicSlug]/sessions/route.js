@@ -15,6 +15,7 @@ export const GET = clinicRoute(
       status: z.enum(["all", "IN_PROGRESS", "COMPLETED", "INTERRUPTED"]).default("all"),
       kind: z.enum(["all", "ASSESSMENT", "THERAPY", "CONSULTATION", "OTHER"]).default("all"),
       patientId: z.string().trim().optional(),
+      unlinkedToAssessment: z.enum(["true", "false"]).optional(),
       page: z.coerce.number().int().min(1).default(1),
       pageSize: z.coerce.number().int().min(1).max(100).default(50),
     }).parse(Object.fromEntries(params));
@@ -24,6 +25,7 @@ export const GET = clinicRoute(
       ...(query.status !== "all" ? { status: query.status } : {}),
       ...(query.kind !== "all" ? { kind: query.kind } : {}),
       ...(query.patientId ? { patientId: query.patientId } : {}),
+      ...(query.unlinkedToAssessment === "true" ? { assessmentSession: null } : {}),
       ...((query.from || query.to)
         ? { startedAt: {
             ...(query.from ? { gte: new Date(query.from) } : {}),

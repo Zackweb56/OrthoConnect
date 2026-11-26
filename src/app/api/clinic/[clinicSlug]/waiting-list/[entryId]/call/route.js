@@ -19,6 +19,7 @@ export const POST = clinicRoute(
       await rejectActiveClinicSession(tx, clinicId);
       const entry = await tx.waitingPatient.findFirst({
         where: { id: entryId, clinicId, deletedAt: null },
+        include: { appointment: { select: { type: true } } },
       });
       if (!entry) throw new ApiError("Entrée de salle d'attente introuvable.", 404);
       if (entry.status !== "WAITING") {
@@ -40,7 +41,15 @@ export const POST = clinicRoute(
           patientId: entry.patientId,
           appointmentId: entry.appointmentId,
           startedAt: now,
-          kind: input.kind,
+          kind: entry.appointment
+            ? ({
+                ASSESSMENT_SESSION: "ASSESSMENT",
+                THERAPY_SESSION: "THERAPY",
+                INITIAL_CONSULTATION: "CONSULTATION",
+                FOLLOW_UP: "CONSULTATION",
+                OTHER: "OTHER",
+              }[entry.appointment.type] ?? input.kind)
+            : input.kind,
           status: "IN_PROGRESS",
           billable: input.billable,
           notes: entry.notes,

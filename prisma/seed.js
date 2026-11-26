@@ -2,6 +2,7 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../src/lib/db/prisma.js";
+import { seedClinicalReferences } from "../src/lib/clinical-references.js";
 
 const ownerSchema = z.object({
   name: z.string().trim().min(1),
@@ -80,6 +81,16 @@ const permissions = [
   { name: "waiting_list.create", group: "Waiting list" },
   { name: "waiting_list.call", group: "Waiting list" },
   { name: "waiting_list.cancel", group: "Waiting list" },
+  { name: "assessments.view", group: "Assessments" },
+  { name: "assessments.create", group: "Assessments" },
+  { name: "assessments.update", group: "Assessments" },
+  { name: "assessments.delete", group: "Assessments" },
+  { name: "assessments.finalize", group: "Assessments" },
+  { name: "clinical_references.view", group: "Clinical references" },
+  { name: "clinical_references.manage", group: "Clinical references" },
+  { name: "clinical_documents.view", group: "Clinical documents" },
+  { name: "clinical_documents.create", group: "Clinical documents" },
+  { name: "clinical_documents.finalize", group: "Clinical documents" },
 ];
 
 async function seedClinicRolesAndPermissions() {
@@ -146,6 +157,9 @@ async function seedClinicRolesAndPermissions() {
 }
 
 Promise.all([seedPlatformOwner(), seedClinicRolesAndPermissions()])
+  .then(async () => {
+    await seedClinicalReferences(prisma);
+  })
   .catch((error) => {
     console.error("Database seed failed:", error);
     process.exitCode = 1;

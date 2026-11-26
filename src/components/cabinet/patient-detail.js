@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Pencil, Upload, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Pencil,
+  Upload,
+  Trash2,
+  Plus,
+  LoaderCircle,
+  ClipboardCheck,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +27,7 @@ import {
   Modal,
   apiRequest,
   formatDate,
+  formatDateTime,
   notifyToast,
 } from "@/components/owner/shared";
 import {
@@ -106,6 +115,10 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [pendingDocumentDelete, setPendingDocumentDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [assessments, setAssessments] = useState([]);
+  const [assessmentsLoading, setAssessmentsLoading] = useState(true);
+  const [assessmentsError, setAssessmentsError] = useState("");
+  const [assessmentRefresh, setAssessmentRefresh] = useState(0);
 
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get("tab");
@@ -156,6 +169,28 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
       active = false;
     };
   }, [base, documentsRefresh, patientId, permissions.canViewDocuments]);
+
+  useEffect(() => {
+    if (!permissions.canViewAssessments) return undefined;
+    let active = true;
+    setAssessmentsLoading(true);
+    apiRequest(`${base}/assessments?patientId=${encodeURIComponent(patientId)}`)
+      .then(({ assessments: loadedAssessments }) => {
+        if (active) {
+          setAssessments(loadedAssessments);
+          setAssessmentsError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setAssessmentsError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setAssessmentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [base, patientId, assessmentRefresh, permissions.canViewAssessments]);
 
   function reloadPatient() {
     setIsLoading(true);
@@ -232,6 +267,22 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
           body: JSON.stringify(form),
         });
         notifyToast("Les informations du tuteur ont été mises à jour.");
+      } else if (editMode === "assessment") {
+        const { assessment } = await apiRequest(`${base}/assessments`, {
+          method: "POST",
+          body: JSON.stringify({
+            patientId,
+            title: form.title || null,
+            motif: form.motif || null,
+          }),
+        });
+        notifyToast("Le bilan a été créé.");
+        setEditMode(null);
+        setAssessmentRefresh((value) => value + 1);
+        window.location.assign(
+          `/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}/assessments/${encodeURIComponent(assessment.id)}`,
+        );
+        return;
       } else {
         await apiRequest(
           `${base}/patients/${patientId}/documents/${documentForm.editingDocument.id}`,
@@ -350,7 +401,9 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
       <header className="flex flex-row items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h2 className="text-xl font-semibold sm:text-2xl">
-            {patient ? `${patient.firstName} ${patient.lastName}` : "Dossier patient"}
+            {patient
+              ? `${patient.firstName} ${patient.lastName}`
+              : "Dossier patient"}
           </h2>
           {patient && <Badge variant={status.variant}>{status.label}</Badge>}
           {patient && <Badge variant="outline">{patient.patientCode}</Badge>}
@@ -413,9 +466,16 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
           {activeTab === "information" && (
             <Card>
               <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <CardTitle className="min-w-0">Informations du patient</CardTitle>
+                <CardTitle className="min-w-0">
+                  Informations du patient
+                </CardTitle>
                 {permissions.canUpdate && (
-                  <Button type="button" variant="outline" className="shrink-0 self-end sm:self-auto" onClick={openPatientEdit}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="shrink-0 self-end sm:self-auto"
+                    onClick={openPatientEdit}
+                  >
                     <Pencil aria-hidden="true" />
                     Modifier le patient
                   </Button>
@@ -464,9 +524,16 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
           {activeTab === "guardian" && (
             <Card>
               <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <CardTitle className="min-w-0">Informations du tuteur</CardTitle>
+                <CardTitle className="min-w-0">
+                  Informations du tuteur
+                </CardTitle>
                 {permissions.canUpdate && (
-                  <Button type="button" variant="outline" className="shrink-0 self-end sm:self-auto" onClick={openGuardianEdit}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="shrink-0 self-end sm:self-auto"
+                    onClick={openGuardianEdit}
+                  >
                     <Pencil aria-hidden="true" />
                     Modifier le tuteur
                   </Button>
@@ -477,9 +544,15 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                   items={[
                     ["Prénom", patient.guardian.firstName],
                     ["Nom", patient.guardian.lastName],
-                    ["Lien avec le patient", patient.guardian.relationship || "—"],
+                    [
+                      "Lien avec le patient",
+                      patient.guardian.relationship || "—",
+                    ],
                     ["Téléphone principal", patient.guardian.phonePrimary],
-                    ["Téléphone secondaire", patient.guardian.phoneSecondary || "—"],
+                    [
+                      "Téléphone secondaire",
+                      patient.guardian.phoneSecondary || "—",
+                    ],
                     ["Adresse e-mail", patient.guardian.email || "—"],
                     ["Adresse", patient.guardian.address || "—"],
                     ["Notes", patient.guardian.notes || "—"],
@@ -510,10 +583,9 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
               </CardHeader>
               <CardContent>
                 <DefinitionList
-                  items={Object.entries(medicalFieldLabels).map(([field, label]) => [
-                    label,
-                    medicalProfile[field] || "—",
-                  ])}
+                  items={Object.entries(medicalFieldLabels).map(
+                    ([field, label]) => [label, medicalProfile[field] || "—"],
+                  )}
                 />
               </CardContent>
             </Card>
@@ -564,7 +636,9 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                               {documentKinds[document.kind] ?? document.kind}
                             </TableCell>
                             <TableCell>{document.fileName}</TableCell>
-                            <TableCell>{formatFileSize(document.sizeBytes)}</TableCell>
+                            <TableCell>
+                              {formatFileSize(document.sizeBytes)}
+                            </TableCell>
                             <TableCell>
                               {document.visibleToGuardian ? "Oui" : "Non"}
                             </TableCell>
@@ -614,7 +688,79 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
             </Card>
           )}
 
-          {["assessments", "plans", "payments"].includes(activeTab) && (
+          {activeTab === "assessments" && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-3">
+                <CardTitle>Bilans</CardTitle>
+                {permissions.canCreateAssessments && (
+                  <Button
+                    type="button"
+                    className="w-full sm:w-auto"
+                    onClick={() => {
+                      setForm({ title: "", motif: "" });
+                      setEditMode("assessment");
+                    }}
+                  >
+                    <Plus aria-hidden="true" />
+                    Nouveau bilan
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <ErrorBanner message={assessmentsError} />
+                {assessmentsLoading ? (
+                  <div
+                    role="status"
+                    className="flex items-center justify-center gap-2 py-8 text-sm text-muted"
+                  >
+                    <LoaderCircle
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    Chargement des bilans…
+                  </div>
+                ) : assessments.length ? (
+                  assessments.map((assessment) => (
+                    <article
+                      key={assessment.id}
+                      className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                          <ClipboardCheck className="size-5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 space-y-2">
+                          <p className="truncate font-semibold" title={assessment.title || "Bilan sans titre"}>
+                            {assessment.title || "Bilan sans titre"}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant={{ DRAFT: "secondary", IN_PROGRESS: "info", AWAITING_INFORMATION: "warning", ANALYSIS: "warning", FINALIZED: "success", CANCELLED: "danger" }[assessment.status] ?? "outline"}>
+                              {{ DRAFT: "Brouillon", IN_PROGRESS: "En cours", AWAITING_INFORMATION: "En attente d’informations", ANALYSIS: "En analyse", FINALIZED: "Finalisé", CANCELLED: "Annulé" }[assessment.status] ?? "Statut inconnu"}
+                            </Badge>
+                            <span className="text-sm text-muted">Créé le {formatDateTime(assessment.startedAt)}</span>
+                          </div>
+                          {assessment.motif && <p className="line-clamp-2 text-sm text-muted">{assessment.motif}</p>}
+                        </div>
+                      </div>
+                      <Button asChild variant="outline" size="sm">
+                        <Link
+                          href={`/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}/assessments/${encodeURIComponent(assessment.id)}`}
+                        >
+                          Ouvrir le bilan
+                        </Link>
+                      </Button>
+                    </article>
+                  ))
+                ) : (
+                  <p className="py-8 text-center text-sm text-muted">
+                    Aucun bilan pour ce patient.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {["plans", "payments"].includes(activeTab) && (
             <Card>
               <CardHeader>
                 <CardTitle>
@@ -650,7 +796,9 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                 ? "Modifier le tuteur"
                 : editMode === "medical"
                   ? "Modifier le dossier médical"
-                  : "Modifier le document"
+                  : editMode === "assessment"
+                    ? "Nouveau bilan"
+                    : "Modifier le document"
           }
           onClose={() => !isSaving && setEditMode(null)}
         >
@@ -676,6 +824,27 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                     }
                   />
                 ))
+              ) : editMode === "assessment" ? (
+                <>
+                  <div className="sm:col-span-2">
+                    <TextField
+                      id="assessment-title"
+                      label="Titre"
+                      value={form.title}
+                      onChange={(value) => updateForm("title", value)}
+                      placeholder="Ex. Bilan orthophonique initial"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <TextAreaField
+                      id="assessment-motif"
+                      label="Motif"
+                      value={form.motif}
+                      onChange={(value) => updateForm("motif", value)}
+                      placeholder="Décrivez brièvement la demande ou les difficultés signalées."
+                    />
+                  </div>
+                </>
               ) : editMode === "patient" ? (
                 <>
                   <TextField
@@ -826,7 +995,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                 </>
               )}
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
@@ -836,9 +1005,16 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                 Annuler
               </Button>
               <Button type="submit" disabled={isSaving}>
-                {editMode === "medical"
-                  ? "Enregistrer le dossier médical"
-                  : "Enregistrer"}
+                {isSaving && (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                )}
+                {isSaving
+                  ? "Enregistrement…"
+                  : editMode === "assessment"
+                    ? "Créer le bilan"
+                    : editMode === "medical"
+                      ? "Enregistrer le dossier médical"
+                      : "Enregistrer"}
               </Button>
             </div>
           </form>
@@ -997,7 +1173,13 @@ function GuardianSummary({ guardian, canUpdate, onEdit }) {
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="min-w-0">Tuteur</CardTitle>
         {canUpdate && (
-          <Button type="button" size="sm" variant="outline" className="shrink-0 self-end sm:self-auto" onClick={onEdit}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="shrink-0 self-end sm:self-auto"
+            onClick={onEdit}
+          >
             <Pencil aria-hidden="true" />
             Modifier le tuteur
           </Button>
@@ -1022,11 +1204,16 @@ function DefinitionList({ items }) {
   return (
     <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
       {items.map(([label, value], index) => (
-        <div key={`${label}-${index}`} className="min-w-0 rounded-lg border border-line/70 bg-surface-soft/50 p-3">
+        <div
+          key={`${label}-${index}`}
+          className="min-w-0 rounded-lg border border-line/70 bg-surface-soft/50 p-3"
+        >
           <dt className="text-xs font-medium uppercase tracking-wide text-muted">
             {label}
           </dt>
-          <dd className="mt-1 break-words text-sm font-medium">{value || "—"}</dd>
+          <dd className="mt-1 break-words text-sm font-medium">
+            {value || "—"}
+          </dd>
         </div>
       ))}
     </dl>
@@ -1041,6 +1228,7 @@ function TextField({
   required = false,
   type = "text",
   error,
+  placeholder,
 }) {
   return (
     <div className="space-y-2">
@@ -1052,6 +1240,7 @@ function TextField({
         type={type}
         value={value ?? ""}
         required={required}
+        placeholder={placeholder}
         aria-invalid={Boolean(error)}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -1060,7 +1249,7 @@ function TextField({
   );
 }
 
-function TextAreaField({ id, label, value, onChange, error }) {
+function TextAreaField({ id, label, value, onChange, error, placeholder }) {
   return (
     <div className="space-y-2">
       <RequiredLabel htmlFor={id}>{label}</RequiredLabel>
@@ -1068,6 +1257,7 @@ function TextAreaField({ id, label, value, onChange, error }) {
         id={id}
         rows={3}
         value={value}
+        placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       />
@@ -1097,11 +1287,13 @@ function SelectField({ id, label, value, options, onChange }) {
 }
 
 function genderLabel(gender) {
-  return {
-    MALE: "Masculin",
-    FEMALE: "Féminin",
-    OTHER: "Autre",
-  }[gender] ?? "Non renseigné";
+  return (
+    {
+      MALE: "Masculin",
+      FEMALE: "Féminin",
+      OTHER: "Autre",
+    }[gender] ?? "Non renseigné"
+  );
 }
 
 function formatFileSize(sizeBytes) {
