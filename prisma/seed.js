@@ -91,6 +91,11 @@ const permissions = [
   { name: "clinical_documents.view", group: "Clinical documents" },
   { name: "clinical_documents.create", group: "Clinical documents" },
   { name: "clinical_documents.finalize", group: "Clinical documents" },
+  { name: "therapy_plans.view", group: "Therapy plans" },
+  { name: "therapy_plans.create", group: "Therapy plans" },
+  { name: "therapy_plans.update", group: "Therapy plans" },
+  { name: "therapy_plans.delete", group: "Therapy plans" },
+  { name: "therapy_goals.manage", group: "Therapy plans" },
 ];
 
 async function seedClinicRolesAndPermissions() {

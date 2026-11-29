@@ -55,6 +55,11 @@ export default async function PatientPage({ params }) {
         canCreateAssessments: grants.includes("assessments.create"),
         canUpdateAssessments: grants.includes("assessments.update"),
         canFinalizeAssessments: grants.includes("assessments.finalize"),
+        canViewTherapyPlans: grants.includes("therapy_plans.view"),
+        canCreateTherapyPlans: grants.includes("therapy_plans.create"),
+        canUpdateTherapyPlans: grants.includes("therapy_plans.update"),
+        canDeleteTherapyPlans: grants.includes("therapy_plans.delete"),
+        canManageTherapyGoals: grants.includes("therapy_goals.manage"),
       }}
     />
   );

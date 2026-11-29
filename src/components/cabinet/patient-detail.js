@@ -10,11 +10,20 @@ import {
   Plus,
   LoaderCircle,
   ClipboardCheck,
+  ClipboardList,
+  Info,
+  Target,
+  CalendarDays,
+  BadgeCheck,
+  FileText,
+  AlignLeft,
+  MessageSquareText,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   FieldError,
   getFieldError,
@@ -93,6 +102,50 @@ const tabs = [
   { id: "payments", label: "Packages & Paiements" },
 ];
 
+const assessmentStatuses = {
+  DRAFT: { label: "Brouillon", variant: "secondary" },
+  IN_PROGRESS: { label: "En cours", variant: "info" },
+  AWAITING_INFORMATION: {
+    label: "En attente d’informations",
+    variant: "warning",
+  },
+  ANALYSIS: { label: "En analyse", variant: "warning" },
+  FINALIZED: { label: "Finalisé", variant: "success" },
+  CANCELLED: { label: "Annulé", variant: "danger" },
+};
+
+const therapyPlanStatuses = {
+  DRAFT: {
+    label: "Brouillon",
+    variant: "secondary",
+    description:
+      "Brouillon : Le plan est en cours de préparation et la prise en charge n’a pas encore démarré.",
+  },
+  ACTIVE: {
+    label: "Actif",
+    variant: "success",
+    description:
+      "Actif : La prise en charge thérapeutique est actuellement en cours selon ce plan.",
+  },
+  PAUSED: {
+    label: "En pause",
+    variant: "warning",
+    description:
+      "En pause : Le suivi est temporairement suspendu (ex. vacances ou indisponibilité).",
+  },
+  COMPLETED: {
+    label: "Terminé",
+    variant: "info",
+    description:
+      "Terminé : Les objectifs prévus dans ce plan thérapeutique ont été achevés.",
+  },
+  CANCELLED: {
+    label: "Annulé",
+    variant: "danger",
+    description: "Annulé : Le plan a été interrompu avant son terme.",
+  },
+};
+
 export function PatientDetail({ clinicSlug, patientId, permissions }) {
   const base = `/api/clinic/${encodeURIComponent(clinicSlug)}`;
   const [patient, setPatient] = useState(null);
@@ -119,6 +172,19 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   const [assessmentsLoading, setAssessmentsLoading] = useState(true);
   const [assessmentsError, setAssessmentsError] = useState("");
   const [assessmentRefresh, setAssessmentRefresh] = useState(0);
+  const [therapyPlans, setTherapyPlans] = useState([]);
+  const [therapyPlansLoading, setTherapyPlansLoading] = useState(true);
+  const [therapyPlansError, setTherapyPlansError] = useState("");
+  const [therapyPlansRefresh, setTherapyPlansRefresh] = useState(0);
+  const [createTherapyPlanOpen, setCreateTherapyPlanOpen] = useState(false);
+  const [therapyPlanForm, setTherapyPlanForm] = useState({
+    title: "",
+    status: "DRAFT",
+    startDate: "",
+    endDate: "",
+    summary: "",
+    assessmentId: "",
+  });
 
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get("tab");
@@ -191,6 +257,29 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
       active = false;
     };
   }, [base, patientId, assessmentRefresh, permissions.canViewAssessments]);
+
+  useEffect(() => {
+    if (!permissions.canViewTherapyPlans) return undefined;
+    let active = true;
+    apiRequest(
+      `${base}/therapy-plans?patientId=${encodeURIComponent(patientId)}`,
+    )
+      .then(({ therapyPlans: loadedPlans }) => {
+        if (active) {
+          setTherapyPlans(loadedPlans);
+          setTherapyPlansError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setTherapyPlansError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setTherapyPlansLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [base, patientId, permissions.canViewTherapyPlans, therapyPlansRefresh]);
 
   function reloadPatient() {
     setIsLoading(true);
@@ -383,13 +472,51 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     }
   }
 
+  async function createTherapyPlan(event) {
+    event.preventDefault();
+    setIsSaving(true);
+    setTherapyPlansError("");
+    try {
+      await apiRequest(`${base}/therapy-plans`, {
+        method: "POST",
+        body: JSON.stringify({
+          patientId,
+          title: therapyPlanForm.title,
+          status: therapyPlanForm.status,
+          startDate: therapyPlanForm.startDate || null,
+          endDate: therapyPlanForm.endDate || null,
+          summary: therapyPlanForm.summary || null,
+          assessmentId: therapyPlanForm.assessmentId || null,
+        }),
+      });
+      notifyToast("Le plan thérapeutique a été créé.");
+      setCreateTherapyPlanOpen(false);
+      setTherapyPlansLoading(true);
+      setTherapyPlanForm({
+        title: "",
+        status: "DRAFT",
+        startDate: "",
+        endDate: "",
+        summary: "",
+        assessmentId: "",
+      });
+      setTherapyPlansRefresh((value) => value + 1);
+    } catch (requestError) {
+      setTherapyPlansError(requestError.message);
+      notifyToast(requestError.message, "error");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   if (isLoading && !patient) return <LoadingState />;
 
   const visibleTabs = tabs.filter(
     ({ id }) =>
       (id !== "documents" || permissions.canViewDocuments) &&
       (id !== "appointments" || permissions.canViewAppointments) &&
-      (id !== "sessions" || permissions.canViewSessions),
+      (id !== "sessions" || permissions.canViewSessions) &&
+      (id !== "plans" || permissions.canViewTherapyPlans),
   );
   const status = patientStatuses[patient?.status] ?? {
     label: patient?.status ?? "—",
@@ -707,6 +834,13 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                 )}
               </CardHeader>
               <CardContent className="space-y-3">
+                <div className="flex items-start gap-2 rounded-lg bg-info/10 px-3 py-3 text-sm text-info">
+                  <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <p>
+                    Les bilans regroupent les séances d’évaluation, les tests,
+                    les observations cliniques et les conclusions du patient.
+                  </p>
+                </div>
                 <ErrorBanner message={assessmentsError} />
                 {assessmentsLoading ? (
                   <div
@@ -727,19 +861,37 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                     >
                       <div className="flex min-w-0 items-start gap-3">
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                          <ClipboardCheck className="size-5" aria-hidden="true" />
+                          <ClipboardCheck
+                            className="size-5"
+                            aria-hidden="true"
+                          />
                         </span>
                         <div className="min-w-0 space-y-2">
-                          <p className="truncate font-semibold" title={assessment.title || "Bilan sans titre"}>
+                          <p
+                            className="truncate font-semibold"
+                            title={assessment.title || "Bilan sans titre"}
+                          >
                             {assessment.title || "Bilan sans titre"}
                           </p>
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant={{ DRAFT: "secondary", IN_PROGRESS: "info", AWAITING_INFORMATION: "warning", ANALYSIS: "warning", FINALIZED: "success", CANCELLED: "danger" }[assessment.status] ?? "outline"}>
-                              {{ DRAFT: "Brouillon", IN_PROGRESS: "En cours", AWAITING_INFORMATION: "En attente d’informations", ANALYSIS: "En analyse", FINALIZED: "Finalisé", CANCELLED: "Annulé" }[assessment.status] ?? "Statut inconnu"}
+                            <Badge
+                              variant={
+                                assessmentStatuses[assessment.status]
+                                  ?.variant ?? "outline"
+                              }
+                            >
+                              {assessmentStatuses[assessment.status]?.label ??
+                                "Statut inconnu"}
                             </Badge>
-                            <span className="text-sm text-muted">Créé le {formatDateTime(assessment.startedAt)}</span>
+                            <span className="text-sm text-muted">
+                              Créé le {formatDateTime(assessment.startedAt)}
+                            </span>
                           </div>
-                          {assessment.motif && <p className="line-clamp-2 text-sm text-muted">{assessment.motif}</p>}
+                          {assessment.motif && (
+                            <p className="line-clamp-2 text-sm text-muted">
+                              {assessment.motif}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <Button asChild variant="outline" size="sm">
@@ -752,20 +904,152 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                     </article>
                   ))
                 ) : (
-                  <p className="py-8 text-center text-sm text-muted">
-                    Aucun bilan pour ce patient.
-                  </p>
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line px-5 py-12 text-center">
+                    <ClipboardCheck
+                      className="mb-3 size-10 text-muted"
+                      aria-hidden="true"
+                    />
+                    <h3 className="font-semibold">
+                      Aucun bilan pour ce patient
+                    </h3>
+                    <p className="mt-1 max-w-md text-sm text-muted">
+                      Créez un bilan pour structurer les évaluations,
+                      observations et conclusions cliniques du patient.
+                    </p>
+                  </div>
                 )}
               </CardContent>
             </Card>
           )}
 
-          {["plans", "payments"].includes(activeTab) && (
+          {activeTab === "plans" && permissions.canViewTherapyPlans && (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle>Plans thérapeutiques</CardTitle>
+                {permissions.canCreateTherapyPlans && (
+                  <Button
+                    type="button"
+                    className="w-full sm:w-auto"
+                    onClick={() => setCreateTherapyPlanOpen(true)}
+                  >
+                    <Plus aria-hidden="true" />
+                    Nouveau plan
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-start gap-2 rounded-lg bg-info/10 px-3 py-3 text-sm text-info">
+                  <ClipboardList
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <p>
+                    Les plans thérapeutiques traduisent les constats du bilan en
+                    objectifs et en étapes de prise en charge.
+                  </p>
+                </div>
+                <ErrorBanner message={therapyPlansError} />
+                {therapyPlansLoading ? (
+                  <div
+                    role="status"
+                    className="flex items-center justify-center gap-2 py-8 text-sm text-muted"
+                  >
+                    <LoaderCircle
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    Chargement des plans thérapeutiques…
+                  </div>
+                ) : therapyPlans.length ? (
+                  <div className="space-y-3">
+                    {therapyPlans.map((plan) => {
+                      const planStatus = therapyPlanStatuses[plan.status] ?? {
+                        label: "Statut inconnu",
+                        variant: "secondary",
+                      };
+                      return (
+                        <article
+                          key={plan.id}
+                          className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5"
+                        >
+                          <div className="flex min-w-0 items-start gap-3">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                              <Target className="size-5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 space-y-2">
+                              <p
+                                className="truncate font-semibold"
+                                title={plan.title}
+                              >
+                                {plan.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge
+                                  variant={planStatus.variant}
+                                  title={planStatus.description}
+                                >
+                                  {planStatus.label}
+                                </Badge>
+                                <Tooltip
+                                  content={`Période prévue du plan thérapeutique : du ${formatDate(plan.startDate)} au ${formatDate(plan.endDate)}`}
+                                >
+                                  <span className="text-sm text-muted">
+                                    {formatDate(plan.startDate)} –{" "}
+                                    {formatDate(plan.endDate)}
+                                  </span>
+                                </Tooltip>
+                              </div>
+                              {plan.changeReason && (
+                                <Tooltip content="Motif enregistré lors de la dernière mise à jour du statut de ce plan">
+                                  <p className="inline-flex items-center gap-1.5 text-sm text-muted italic">
+                                    <MessageSquareText
+                                      className="size-3.5 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    <span>
+                                      Raison du statut : {plan.changeReason}
+                                    </span>
+                                  </p>
+                                </Tooltip>
+                              )}
+                              <p className="text-sm text-muted">
+                                {plan.goals.length} objectif
+                                {plan.goals.length === 1 ? "" : "s"}
+                              </p>
+                            </div>
+                          </div>
+                          <Button asChild variant="outline" size="sm">
+                            <Link
+                              href={`/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}/therapy-plans/${encodeURIComponent(plan.id)}`}
+                            >
+                              Ouvrir le plan
+                            </Link>
+                          </Button>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line px-5 py-12 text-center">
+                    <Target
+                      className="mb-3 size-10 text-muted"
+                      aria-hidden="true"
+                    />
+                    <h3 className="font-semibold">Aucun plan thérapeutique</h3>
+                    <p className="mt-1 max-w-md text-sm text-muted">
+                      Créez un plan pour organiser les objectifs et le suivi de
+                      la prise en charge.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "payments" && (
             <Card>
               <CardHeader>
-                <CardTitle>
-                  {tabs.find(({ id }) => id === activeTab)?.label}
-                </CardTitle>
+                <CardTitle>Packages &amp; Paiements</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted">
@@ -785,6 +1069,194 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
             />
           )}
         </>
+      )}
+
+      {createTherapyPlanOpen && (
+        <Modal
+          title="Nouveau plan thérapeutique"
+          onClose={() => !isSaving && setCreateTherapyPlanOpen(false)}
+        >
+          <form onSubmit={createTherapyPlan} className="space-y-4">
+            <ErrorBanner message={therapyPlansError} />
+            <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ClipboardList className="size-4" aria-hidden="true" />
+              </span>
+              <p className="pt-1">
+                Organisez le cadre de prise en charge et les objectifs
+                thérapeutiques du patient.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="new-therapy-plan-title" required>
+                <span className="inline-flex items-center gap-1.5">
+                  <FileText className="size-4 text-muted" aria-hidden="true" />
+                  Titre
+                </span>
+              </RequiredLabel>
+              <Input
+                id="new-therapy-plan-title"
+                required
+                maxLength={191}
+                placeholder="Ex. Plan de rééducation du langage oral"
+                value={therapyPlanForm.title}
+                onChange={(event) =>
+                  setTherapyPlanForm({
+                    ...therapyPlanForm,
+                    title: event.target.value,
+                  })
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="new-therapy-plan-status">
+                <span className="inline-flex items-center gap-1.5">
+                  <BadgeCheck
+                    className="size-4 text-muted"
+                    aria-hidden="true"
+                  />
+                  Statut
+                </span>
+              </RequiredLabel>
+              <select
+                id="new-therapy-plan-status"
+                className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg md:text-sm"
+                value={therapyPlanForm.status}
+                onChange={(event) =>
+                  setTherapyPlanForm({
+                    ...therapyPlanForm,
+                    status: event.target.value,
+                  })
+                }
+              >
+                {Object.entries(therapyPlanStatuses).map(([value, option]) => (
+                  <option key={value} value={value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="new-therapy-plan-start">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Date de début
+                  </span>
+                </RequiredLabel>
+                <Input
+                  id="new-therapy-plan-start"
+                  type="date"
+                  value={therapyPlanForm.startDate}
+                  onChange={(event) =>
+                    setTherapyPlanForm({
+                      ...therapyPlanForm,
+                      startDate: event.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="new-therapy-plan-end">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Date de fin
+                  </span>
+                </RequiredLabel>
+                <Input
+                  id="new-therapy-plan-end"
+                  type="date"
+                  value={therapyPlanForm.endDate}
+                  onChange={(event) =>
+                    setTherapyPlanForm({
+                      ...therapyPlanForm,
+                      endDate: event.target.value,
+                    })
+                  }
+                />
+              </div>
+            </div>
+            {permissions.canViewAssessments && (
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="new-therapy-plan-assessment">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ClipboardCheck
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Bilan associé
+                  </span>
+                </RequiredLabel>
+                <select
+                  id="new-therapy-plan-assessment"
+                  className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg md:text-sm"
+                  value={therapyPlanForm.assessmentId}
+                  onChange={(event) =>
+                    setTherapyPlanForm({
+                      ...therapyPlanForm,
+                      assessmentId: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">Aucun bilan</option>
+                  {assessments.map((assessment) => (
+                    <option key={assessment.id} value={assessment.id}>
+                      {formatDate(assessment.startedAt)} —{" "}
+                      {assessment.title || "Bilan sans titre"} (
+                      {assessmentStatuses[assessment.status]?.label ??
+                        "Statut inconnu"}
+                      )
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="new-therapy-plan-summary">
+                <span className="inline-flex items-center gap-1.5">
+                  <AlignLeft className="size-4 text-muted" aria-hidden="true" />
+                  Résumé
+                </span>
+              </RequiredLabel>
+              <textarea
+                id="new-therapy-plan-summary"
+                rows={4}
+                maxLength={10000}
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg"
+                placeholder="Décrivez les axes de prise en charge et les étapes prévues…"
+                value={therapyPlanForm.summary}
+                onChange={(event) =>
+                  setTherapyPlanForm({
+                    ...therapyPlanForm,
+                    summary: event.target.value,
+                  })
+                }
+              />
+            </div>
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setCreateTherapyPlanOpen(false)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={isSaving}>
+                {isSaving && (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                )}
+                {isSaving ? "Enregistrement..." : "Créer le plan"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {editMode && editMode !== "upload" && (
@@ -827,9 +1299,20 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
               ) : editMode === "assessment" ? (
                 <>
                   <div className="sm:col-span-2">
+                    <div className="mb-4 flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <ClipboardCheck className="size-4" aria-hidden="true" />
+                      </span>
+                      <p className="pt-1">
+                        Créez un bilan pour structurer les séances d’évaluation,
+                        les tests, les observations et les conclusions cliniques
+                        du patient.
+                      </p>
+                    </div>
                     <TextField
                       id="assessment-title"
                       label="Titre"
+                      icon={FileText}
                       value={form.title}
                       onChange={(value) => updateForm("title", value)}
                       placeholder="Ex. Bilan orthophonique initial"
@@ -839,6 +1322,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                     <TextAreaField
                       id="assessment-motif"
                       label="Motif"
+                      icon={AlignLeft}
                       value={form.motif}
                       onChange={(value) => updateForm("motif", value)}
                       placeholder="Décrivez brièvement la demande ou les difficultés signalées."
@@ -1229,11 +1713,15 @@ function TextField({
   type = "text",
   error,
   placeholder,
+  icon: Icon,
 }) {
   return (
     <div className="space-y-2">
       <RequiredLabel htmlFor={id} required={required}>
-        {label}
+        <span className="inline-flex items-center gap-1.5">
+          {Icon && <Icon className="size-4 text-muted" aria-hidden="true" />}
+          {label}
+        </span>
       </RequiredLabel>
       <Input
         id={id}
@@ -1249,10 +1737,23 @@ function TextField({
   );
 }
 
-function TextAreaField({ id, label, value, onChange, error, placeholder }) {
+function TextAreaField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+  placeholder,
+  icon: Icon,
+}) {
   return (
     <div className="space-y-2">
-      <RequiredLabel htmlFor={id}>{label}</RequiredLabel>
+      <RequiredLabel htmlFor={id}>
+        <span className="inline-flex items-center gap-1.5">
+          {Icon && <Icon className="size-4 text-muted" aria-hidden="true" />}
+          {label}
+        </span>
+      </RequiredLabel>
       <textarea
         id={id}
         rows={3}

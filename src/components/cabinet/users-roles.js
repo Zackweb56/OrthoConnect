@@ -1021,6 +1021,7 @@ function permissionGroupLabel(group) {
     Sessions: "Séances",
     "Session notes": "Notes de séance",
     "Waiting list": "Salle d’attente",
+    "Therapy plans": "Plans thérapeutiques",
   };
   return labels[group] ?? humanizePermissionKey(group);
 }
@@ -1060,6 +1061,11 @@ function permissionLabel(permission) {
     "waiting_list.create": "Enregistrer des patients en salle d’attente",
     "waiting_list.call": "Appeler les patients en attente",
     "waiting_list.cancel": "Retirer des patients de la salle d’attente",
+    "therapy_plans.view": "Consulter les plans thérapeutiques",
+    "therapy_plans.create": "Créer des plans thérapeutiques",
+    "therapy_plans.update": "Modifier les plans thérapeutiques",
+    "therapy_plans.delete": "Supprimer les plans thérapeutiques",
+    "therapy_goals.manage": "Gérer les objectifs thérapeutiques",
   };
   return labels[permission] ?? humanizePermissionKey(permission);
 }

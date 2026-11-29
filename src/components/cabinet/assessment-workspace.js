@@ -15,12 +15,25 @@ import {
   FileText,
   LoaderCircle,
   Info,
+  Tags,
+  AlignLeft,
+  CalendarDays,
+  BadgeCheck,
+  Hash,
+  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/tooltip";
+import {
+  FieldError,
+  getFieldError,
+  RequiredFieldsNotice,
+  RequiredLabel,
+  SearchableSelect,
+} from "@/components/shared/form-fields";
 import { SessionDetail } from "@/components/cabinet/appointments";
 import {
   Modal,
@@ -99,6 +112,7 @@ export function AssessmentWorkspace({
   const [unlinking, setUnlinking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isTabLoading, setIsTabLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   async function load() {
     setLoading(true);
@@ -176,6 +190,7 @@ export function AssessmentWorkspace({
     event.preventDefault();
     setSaving(true);
     setIsTabLoading(true);
+    setFieldErrors({});
     try {
       const type = typeof modal === "string" ? modal : modal.type;
       const isEditing = type.startsWith("edit-");
@@ -188,14 +203,15 @@ export function AssessmentWorkspace({
       };
       if (itemType !== "session") {
         const path = `${assessmentBase}/${paths[itemType]}${isEditing ? `/${encodeURIComponent(modal.id)}` : ""}`;
-        const payload = itemType === "test"
-          ? {
-              ...form,
-              administeredAt: form.administeredAt
-                ? new Date(`${form.administeredAt}T12:00:00`).toISOString()
-                : null,
-            }
-          : form;
+        const payload =
+          itemType === "test"
+            ? {
+                ...form,
+                administeredAt: form.administeredAt
+                  ? new Date(`${form.administeredAt}T12:00:00`).toISOString()
+                  : null,
+              }
+            : form;
         await apiRequest(path, {
           method: isEditing ? "PATCH" : "POST",
           body: JSON.stringify(payload),
@@ -210,9 +226,14 @@ export function AssessmentWorkspace({
       setForm({});
       if (itemType === "session") await refreshAvailableSessions();
       await load();
-      notifyToast(isEditing ? "Les modifications ont été enregistrées." : "L’élément a été ajouté.");
+      notifyToast(
+        isEditing
+          ? "Les modifications ont été enregistrées."
+          : "L’élément a été ajouté.",
+      );
     } catch (requestError) {
       setError(requestError.message);
+      setFieldErrors(requestError.details ?? {});
     } finally {
       setSaving(false);
       setIsTabLoading(false);
@@ -293,7 +314,11 @@ export function AssessmentWorkspace({
       }
       setPendingDelete(null);
       await load();
-      notifyToast(pendingDelete.type === "document" ? "Le brouillon a été supprimé." : "L’élément a été supprimé.");
+      notifyToast(
+        pendingDelete.type === "document"
+          ? "Le brouillon a été supprimé."
+          : "L’élément a été supprimé.",
+      );
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -312,7 +337,9 @@ export function AssessmentWorkspace({
         name: item.name,
         score: item.score ?? "",
         scoreUnit: item.scoreUnit ?? "",
-        administeredAt: item.administeredAt ? item.administeredAt.slice(0, 10) : "",
+        administeredAt: item.administeredAt
+          ? item.administeredAt.slice(0, 10)
+          : "",
         rawResult: item.rawResult ?? "",
         interpretation: item.interpretation ?? "",
         notes: item.notes ?? "",
@@ -371,6 +398,22 @@ export function AssessmentWorkspace({
     ? modalType.slice(5)
     : modalType;
   const isEditingModal = modalType.startsWith("edit-");
+  const activeReferences = references.filter(
+    (domain) => domain.isActive !== false,
+  );
+  const domainOptions = activeReferences.map((domain) => ({
+    value: domain.id,
+    label: domain.label,
+  }));
+  const difficultyOptions = activeReferences.flatMap((domain) =>
+    (domain.difficulties ?? [])
+      .filter((item) => item.isActive !== false)
+      .map((item) => ({
+        value: item.id,
+        label: item.label,
+        group: domain.label,
+      })),
+  );
 
   return (
     <section className="space-y-5">
@@ -406,7 +449,9 @@ export function AssessmentWorkspace({
                 key={id}
                 className="shrink-0 snap-start lg:shrink [&>*]:w-full"
               >
-                <Tooltip content={detail}>
+                <Tooltip
+                  content={`${label} : ${detail}. Consultez cette rubrique pour compléter, vérifier ou gérer les informations correspondantes au bilan.`}
+                >
                   <button
                     type="button"
                     onClick={() => setActiveTab(id)}
@@ -434,14 +479,19 @@ export function AssessmentWorkspace({
             <Card>
               <CardHeader className="flex items-center justify-between">
                 <CardTitle>Synthèse</CardTitle>
-                <Tooltip content={`Statut du bilan : ${statusLabels[assessment.status] ?? assessment.status}`}>
-                  <Badge>{statusLabels[assessment.status] ?? assessment.status}</Badge>
+                <Tooltip
+                  content={`Statut du bilan : ${statusLabels[assessment.status] ?? assessment.status}`}
+                >
+                  <Badge>
+                    {statusLabels[assessment.status] ?? assessment.status}
+                  </Badge>
                 </Tooltip>
               </CardHeader>
               <CardContent className="space-y-5">
                 <TabLoading isLoading={isTabLoading} />
                 <InfoAlert>
-                  Remplissez le motif et associez les séances durant lesquelles l&apos;évaluation a eu lieu.
+                  Remplissez le motif et associez les séances durant lesquelles
+                  l&apos;évaluation a eu lieu.
                 </InfoAlert>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
@@ -517,63 +567,83 @@ export function AssessmentWorkspace({
                               ] ?? "Autre")
                             : null;
                           return (
-                              <li key={link.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 text-sm">
-                                <span className="flex min-w-36 items-center gap-2 font-medium">
-                                  <Stethoscope className="size-4 text-primary" aria-hidden="true" />
-                                  {sessionKindLabels[session.kind] ?? "Séance"}
+                            <li
+                              key={link.id}
+                              className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 text-sm"
+                            >
+                              <span className="flex min-w-36 items-center gap-2 font-medium">
+                                <Stethoscope
+                                  className="size-4 text-primary"
+                                  aria-hidden="true"
+                                />
+                                {sessionKindLabels[session.kind] ?? "Séance"}
+                              </span>
+                              <span className="text-muted">
+                                {formatDateTime(session.startedAt)}
+                              </span>
+                              <Tooltip
+                                content={`Statut de la séance : ${sessionStatusLabels[session.status] ?? "Statut inconnu"}`}
+                              >
+                                <Badge
+                                  variant={
+                                    session.status === "COMPLETED"
+                                      ? "success"
+                                      : session.status === "IN_PROGRESS"
+                                        ? "warning"
+                                        : "secondary"
+                                  }
+                                >
+                                  {sessionStatusLabels[session.status] ??
+                                    "Statut inconnu"}
+                                </Badge>
+                              </Tooltip>
+                              <Tooltip
+                                content={`Rôle dans le bilan : ${sessionRoleLabels[link.role] ?? link.role}`}
+                              >
+                                <Badge variant="outline">
+                                  {sessionRoleLabels[link.role] ?? link.role}
+                                </Badge>
+                              </Tooltip>
+                              <span className="text-muted">
+                                {session.durationMinutes != null
+                                  ? formatSessionDuration(
+                                      session.durationMinutes,
+                                    )
+                                  : "Durée indisponible"}
+                              </span>
+                              <span className="text-muted">
+                                {appointmentLabel ?? "Sans rendez-vous"}
+                              </span>
+                              {permissions.canViewSessions && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setSelectedSessionId(session.id)
+                                  }
+                                >
+                                  Détail de la séance
+                                </Button>
+                              )}
+                              {session.notes && (
+                                <span className="w-full truncate text-xs text-muted">
+                                  {session.notes}
                                 </span>
-                                <span className="text-muted">{formatDateTime(session.startedAt)}</span>
-                                <Tooltip content={`Statut de la séance : ${sessionStatusLabels[session.status] ?? "Statut inconnu"}`}>
-                                  <Badge
-                                    variant={
-                                      session.status === "COMPLETED"
-                                        ? "success"
-                                        : session.status === "IN_PROGRESS"
-                                          ? "warning"
-                                          : "secondary"
-                                    }
-                                  >
-                                    {sessionStatusLabels[session.status] ?? "Statut inconnu"}
-                                  </Badge>
-                                </Tooltip>
-                                <Tooltip content={`Rôle dans le bilan : ${sessionRoleLabels[link.role] ?? link.role}`}>
-                                  <Badge variant="outline">
-                                    {sessionRoleLabels[link.role] ?? link.role}
-                                  </Badge>
-                                </Tooltip>
-                                <span className="text-muted">
-                                  {session.durationMinutes != null
-                                    ? formatSessionDuration(session.durationMinutes)
-                                    : "Durée indisponible"}
-                                </span>
-                                <span className="text-muted">{appointmentLabel ?? "Sans rendez-vous"}</span>
-                                {permissions.canViewSessions && (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setSelectedSessionId(session.id)}
-                                  >
-                                    Détail de la séance
-                                  </Button>
-                                )}
-                                {session.notes && (
-                                  <span className="w-full truncate text-xs text-muted">{session.notes}</span>
-                                )}
-                                {permissions.canUpdate && !isFinalized && (
-                                  <Tooltip content="Dissocier cette séance du bilan">
-                                    <Button
-                                      type="button"
-                                      size="icon"
-                                      variant="ghost"
-                                      className="ms-auto text-danger hover:text-danger"
-                                      aria-label="Dissocier la séance"
-                                      onClick={() => setPendingUnlink(link)}
-                                    >
-                                      <Trash2 />
-                                    </Button>
-                                  </Tooltip>
-                                )}
+                              )}
+                              {permissions.canUpdate && !isFinalized && (
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="ms-auto text-danger hover:text-danger"
+                                  aria-label="Dissocier la séance"
+                                  title="Retirer cette séance de la liste du bilan sans supprimer la séance du dossier patient"
+                                  onClick={() => setPendingUnlink(link)}
+                                >
+                                  <Trash2 />
+                                </Button>
+                              )}
                             </li>
                           );
                         })}
@@ -610,7 +680,8 @@ export function AssessmentWorkspace({
               <CardContent className="space-y-3">
                 <TabLoading isLoading={isTabLoading} />
                 <InfoAlert>
-                  Les sections sont des blocs de texte libre (ex: Observation clinique, Anamnèse) pour rédiger vos notes qualitatives.
+                  Les sections sont des blocs de texte libre (ex: Observation
+                  clinique, Anamnèse) pour rédiger vos notes qualitatives.
                 </InfoAlert>
                 {assessment.sections.length ? (
                   assessment.sections.map((section) => (
@@ -622,29 +693,33 @@ export function AssessmentWorkspace({
                         <p className="font-medium">{section.title}</p>
                         {permissions.canUpdate && !isFinalized && (
                           <div className="flex shrink-0 gap-1">
-                            <Tooltip content="Modifier cette section">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Modifier la section"
-                                onClick={() => editItem("section", section)}
-                              >
-                                <Pencil />
-                              </Button>
-                            </Tooltip>
-                            <Tooltip content="Supprimer définitivement cette section">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="text-danger hover:text-danger"
-                                aria-label="Supprimer la section"
-                                onClick={() => setPendingDelete({ type: "section", id: section.id, title: section.title })}
-                              >
-                                <Trash2 />
-                              </Button>
-                            </Tooltip>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label="Modifier la section"
+                              title="Modifier le titre ou le contenu de cette section qualitative du bilan"
+                              onClick={() => editItem("section", section)}
+                            >
+                              <Pencil />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="text-danger hover:text-danger"
+                              aria-label="Supprimer la section"
+                              title="Supprimer définitivement cette section et son texte du bilan"
+                              onClick={() =>
+                                setPendingDelete({
+                                  type: "section",
+                                  id: section.id,
+                                  title: section.title,
+                                })
+                              }
+                            >
+                              <Trash2 />
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -688,7 +763,8 @@ export function AssessmentWorkspace({
               <CardContent className="space-y-3">
                 <TabLoading isLoading={isTabLoading} />
                 <InfoAlert>
-                  Enregistrez ici les épreuves standardisées avec leurs scores et interprétations.
+                  Enregistrez ici les épreuves standardisées avec leurs scores
+                  et interprétations.
                 </InfoAlert>
                 {assessment.tests.length ? (
                   assessment.tests.map((test) => (
@@ -700,29 +776,33 @@ export function AssessmentWorkspace({
                         <p className="font-medium">{test.name}</p>
                         {permissions.canUpdate && !isFinalized && (
                           <div className="flex shrink-0 gap-1">
-                            <Tooltip content="Modifier ce test">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Modifier le test"
-                                onClick={() => editItem("test", test)}
-                              >
-                                <Pencil />
-                              </Button>
-                            </Tooltip>
-                            <Tooltip content="Supprimer définitivement ce test">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="text-danger hover:text-danger"
-                                aria-label="Supprimer le test"
-                                onClick={() => setPendingDelete({ type: "test", id: test.id, title: test.name })}
-                              >
-                                <Trash2 />
-                              </Button>
-                            </Tooltip>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label="Modifier le test"
+                              title="Modifier le nom du test, sa date de passation, son score ou son interprétation"
+                              onClick={() => editItem("test", test)}
+                            >
+                              <Pencil />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="text-danger hover:text-danger"
+                              aria-label="Supprimer le test"
+                              title="Supprimer définitivement ce test et ses résultats du bilan"
+                              onClick={() =>
+                                setPendingDelete({
+                                  type: "test",
+                                  id: test.id,
+                                  title: test.name,
+                                })
+                              }
+                            >
+                              <Trash2 />
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -772,7 +852,8 @@ export function AssessmentWorkspace({
               <CardContent className="space-y-3">
                 <TabLoading isLoading={isTabLoading} />
                 <InfoAlert>
-                  Notez les difficultés ou les forces observées. Vous pouvez les lier au référentiel clinique.
+                  Notez les difficultés ou les forces observées. Vous pouvez les
+                  lier au référentiel clinique.
                 </InfoAlert>
                 {assessment.findings.length ? (
                   assessment.findings.map((finding) => (
@@ -782,36 +863,48 @@ export function AssessmentWorkspace({
                     >
                       <div className="mb-1 flex items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="outline">{findingTypeLabels[finding.findingType] ?? finding.findingType}</Badge>
-                          <Tooltip content={`Statut clinique : ${clinicalStatusLabels[finding.clinicalStatus] ?? finding.clinicalStatus}`}>
-                            <Badge>{clinicalStatusLabels[finding.clinicalStatus] ?? finding.clinicalStatus}</Badge>
+                          <Badge variant="outline">
+                            {findingTypeLabels[finding.findingType] ??
+                              finding.findingType}
+                          </Badge>
+                          <Tooltip
+                            content={`Statut clinique : ${clinicalStatusLabels[finding.clinicalStatus] ?? finding.clinicalStatus}`}
+                          >
+                            <Badge>
+                              {clinicalStatusLabels[finding.clinicalStatus] ??
+                                finding.clinicalStatus}
+                            </Badge>
                           </Tooltip>
                         </div>
                         {permissions.canUpdate && !isFinalized && (
                           <div className="flex shrink-0 gap-1">
-                            <Tooltip content="Modifier cette observation">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Modifier l’observation"
-                                onClick={() => editItem("finding", finding)}
-                              >
-                                <Pencil />
-                              </Button>
-                            </Tooltip>
-                            <Tooltip content="Supprimer définitivement cette observation">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="text-danger hover:text-danger"
-                                aria-label="Supprimer l’observation"
-                                onClick={() => setPendingDelete({ type: "finding", id: finding.id, title: "cette observation" })}
-                              >
-                                <Trash2 />
-                              </Button>
-                            </Tooltip>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label="Modifier l’observation"
+                              title="Modifier le type, le statut clinique, les références ou le texte de cette observation"
+                              onClick={() => editItem("finding", finding)}
+                            >
+                              <Pencil />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="text-danger hover:text-danger"
+                              aria-label="Supprimer l’observation"
+                              title="Supprimer définitivement cette observation clinique du bilan"
+                              onClick={() =>
+                                setPendingDelete({
+                                  type: "finding",
+                                  id: finding.id,
+                                  title: "cette observation",
+                                })
+                              }
+                            >
+                              <Trash2 />
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -852,7 +945,8 @@ export function AssessmentWorkspace({
               <CardContent className="space-y-3">
                 <TabLoading isLoading={isTabLoading} />
                 <InfoAlert>
-                  Consignez vos conclusions cliniques. Un bilan peut contenir plusieurs hypothèses ou diagnostics confirmés.
+                  Consignez vos conclusions cliniques. Un bilan peut contenir
+                  plusieurs hypothèses ou diagnostics confirmés.
                 </InfoAlert>
                 {assessment.diagnoses.length ? (
                   assessment.diagnoses.map((diagnosis) => (
@@ -868,35 +962,44 @@ export function AssessmentWorkspace({
                               : ""}
                             {diagnosis.diagnosisLabel}
                           </p>
-                          <Tooltip content={`Statut clinique : ${clinicalStatusLabels[diagnosis.clinicalStatus] ?? diagnosis.clinicalStatus}`}>
-                            <Badge className="mt-2">{clinicalStatusLabels[diagnosis.clinicalStatus] ?? diagnosis.clinicalStatus}</Badge>
+                          <Tooltip
+                            content={`Statut clinique : ${clinicalStatusLabels[diagnosis.clinicalStatus] ?? diagnosis.clinicalStatus}`}
+                          >
+                            <Badge className="mt-2">
+                              {clinicalStatusLabels[diagnosis.clinicalStatus] ??
+                                diagnosis.clinicalStatus}
+                            </Badge>
                           </Tooltip>
                         </div>
                         {permissions.canUpdate && !isFinalized && (
                           <div className="flex shrink-0 gap-1">
-                            <Tooltip content="Modifier ce diagnostic">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Modifier le diagnostic"
-                                onClick={() => editItem("diagnosis", diagnosis)}
-                              >
-                                <Pencil />
-                              </Button>
-                            </Tooltip>
-                            <Tooltip content="Supprimer définitivement ce diagnostic">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="text-danger hover:text-danger"
-                                aria-label="Supprimer le diagnostic"
-                                onClick={() => setPendingDelete({ type: "diagnosis", id: diagnosis.id, title: diagnosis.diagnosisLabel })}
-                              >
-                                <Trash2 />
-                              </Button>
-                            </Tooltip>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label="Modifier le diagnostic"
+                              title="Modifier l’intitulé, le statut clinique ou la justification de cette conclusion"
+                              onClick={() => editItem("diagnosis", diagnosis)}
+                            >
+                              <Pencil />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="text-danger hover:text-danger"
+                              aria-label="Supprimer le diagnostic"
+                              title="Supprimer définitivement ce diagnostic ou cette hypothèse du bilan"
+                              onClick={() =>
+                                setPendingDelete({
+                                  type: "diagnosis",
+                                  id: diagnosis.id,
+                                  title: diagnosis.diagnosisLabel,
+                                })
+                              }
+                            >
+                              <Trash2 />
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -926,7 +1029,8 @@ export function AssessmentWorkspace({
               <CardContent className="space-y-4">
                 <TabLoading isLoading={isTabLoading} />
                 <InfoAlert>
-                  Générez le document final à partir des données du bilan. Le PDF sera téléchargeable.
+                  Générez le document final à partir des données du bilan. Le
+                  PDF sera téléchargeable.
                 </InfoAlert>
                 {assessment.documents?.length ? (
                   (() => {
@@ -934,8 +1038,14 @@ export function AssessmentWorkspace({
                     return (
                       <>
                         <div className="flex items-center gap-2">
-                          <Tooltip content={`Statut du compte rendu : ${document.status === "DRAFT" ? "Brouillon" : document.status}`}>
-                            <Badge>{document.status === "DRAFT" ? "Brouillon" : document.status}</Badge>
+                          <Tooltip
+                            content={`Statut du compte rendu : ${document.status === "DRAFT" ? "Brouillon" : document.status}`}
+                          >
+                            <Badge>
+                              {document.status === "DRAFT"
+                                ? "Brouillon"
+                                : document.status}
+                            </Badge>
                           </Tooltip>
                           <span className="text-sm text-muted">
                             {document.title}
@@ -954,25 +1064,30 @@ export function AssessmentWorkspace({
                           </Button>
                         )}
                         {permissions.canFinalize && !isFinalized && (
-                          <Tooltip content="Verrouiller le bilan et le marquer comme finalisé">
-                            <Button
-                              variant="success"
-                              onClick={() => setFinalizeConfirm(true)}
-                            >
-                              Finaliser le bilan
-                            </Button>
-                          </Tooltip>
+                          <Button
+                            variant="success"
+                            title="Verrouiller le bilan et le marquer comme finalisé"
+                            onClick={() => setFinalizeConfirm(true)}
+                          >
+                            Finaliser le bilan
+                          </Button>
                         )}
-                        {document.status === "DRAFT" && permissions.canCreateDocuments && (
-                          <Tooltip content="Supprimer définitivement le brouillon du compte rendu">
+                        {document.status === "DRAFT" &&
+                          permissions.canCreateDocuments && (
                             <Button
                               variant="destructive"
-                              onClick={() => setPendingDelete({ type: "document", id: document.id, title: document.title })}
+                              title="Supprimer définitivement le brouillon du compte rendu"
+                              onClick={() =>
+                                setPendingDelete({
+                                  type: "document",
+                                  id: document.id,
+                                  title: document.title,
+                                })
+                              }
                             >
                               <Trash2 /> Supprimer le brouillon
                             </Button>
-                          </Tooltip>
-                        )}
+                          )}
                       </>
                     );
                   })()
@@ -984,20 +1099,21 @@ export function AssessmentWorkspace({
                       description="Générez un brouillon PDF à partir des informations saisies dans le bilan."
                     />
                     {permissions.canCreateDocuments && (
-                      <Tooltip content="Créer un compte rendu PDF à partir des informations du bilan">
-                        <Button
-                          disabled={isTabLoading}
-                          onClick={generateDocument}
-                        >
-                          {isTabLoading && (
-                            <LoaderCircle
-                              className="animate-spin"
-                              aria-hidden="true"
-                            />
-                          )}
-                          {isTabLoading ? "Génération…" : "Générer le compte rendu"}
-                        </Button>
-                      </Tooltip>
+                      <Button
+                        disabled={isTabLoading}
+                        title="Créer un compte rendu PDF à partir des informations saisies dans le bilan"
+                        onClick={generateDocument}
+                      >
+                        {isTabLoading && (
+                          <LoaderCircle
+                            className="animate-spin"
+                            aria-hidden="true"
+                          />
+                        )}
+                        {isTabLoading
+                          ? "Génération…"
+                          : "Générer le compte rendu"}
+                      </Button>
                     )}
                   </>
                 )}
@@ -1024,11 +1140,29 @@ export function AssessmentWorkspace({
           onClose={() => !saving && setModal(null)}
         >
           <form className="space-y-4" onSubmit={submitModal}>
+            <RequiredFieldsNotice />
+            {error && <ErrorBanner message={error} />}
+            <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ClipboardList className="size-4" aria-hidden="true" />
+              </span>
+              <p className="pt-1">
+                {modalItemType === "finding"
+                  ? "Consignez un fait clinique observé et associez-le, si utile, à un domaine ou une difficulté de référence."
+                  : `Complétez les informations utiles pour ${modalItemType === "test" ? "documenter l’épreuve et ses résultats" : modalItemType === "section" ? "structurer le contenu qualitatif du bilan" : modalItemType === "diagnosis" ? "consigner une hypothèse ou une conclusion clinique" : "associer une séance au bilan"}.`}
+              </p>
+            </div>
             {modalItemType === "section" && (
               <>
                 <label className="block space-y-1 text-sm">
                   <span>
-                    Titre <RequiredMark />
+                    <span className="inline-flex items-center gap-1.5">
+                      <FileText
+                        className="size-4 text-muted"
+                        aria-hidden="true"
+                      />
+                      Titre <RequiredMark />
+                    </span>
                   </span>
                   <Input
                     placeholder="Ex. Langage oral"
@@ -1040,7 +1174,13 @@ export function AssessmentWorkspace({
                   />
                 </label>
                 <label className="block space-y-1 text-sm">
-                  <span>Contenu</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlignLeft
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Contenu
+                  </span>
                   <textarea
                     placeholder="Ajoutez les éléments utiles pour cette section…"
                     className="min-h-32 w-full rounded-lg border border-line bg-surface px-3 py-2 text-base placeholder:text-muted sm:text-sm"
@@ -1056,7 +1196,13 @@ export function AssessmentWorkspace({
               <>
                 <label className="block space-y-1 text-sm">
                   <span>
-                    Nom du test <RequiredMark />
+                    <span className="inline-flex items-center gap-1.5">
+                      <FlaskConical
+                        className="size-4 text-muted"
+                        aria-hidden="true"
+                      />
+                      Nom du test <RequiredMark />
+                    </span>
                   </span>
                   <Input
                     placeholder="Ex. Épreuve de dénomination"
@@ -1069,7 +1215,13 @@ export function AssessmentWorkspace({
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
-                    <span>Score</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <BadgeCheck
+                        className="size-4 text-muted"
+                        aria-hidden="true"
+                      />
+                      Score
+                    </span>
                     <Input
                       placeholder="Ex. 18"
                       inputMode="decimal"
@@ -1080,7 +1232,10 @@ export function AssessmentWorkspace({
                     />
                   </label>
                   <label className="space-y-1 text-sm">
-                    <span>Unité</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Hash className="size-4 text-muted" aria-hidden="true" />
+                      Unité
+                    </span>
                     <Input
                       placeholder="Ex. /20, percentile"
                       value={form.scoreUnit ?? ""}
@@ -1091,7 +1246,13 @@ export function AssessmentWorkspace({
                   </label>
                 </div>
                 <label className="block space-y-1 text-sm">
-                  <span>Date de passation</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Date de passation
+                  </span>
                   <Input
                     type="date"
                     value={form.administeredAt ?? ""}
@@ -1101,7 +1262,13 @@ export function AssessmentWorkspace({
                   />
                 </label>
                 <label className="block space-y-1 text-sm">
-                  <span>Interprétation</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlignLeft
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Interprétation
+                  </span>
                   <textarea
                     placeholder="Contexte, résultats et interprétation clinique…"
                     className="min-h-24 w-full rounded-lg border border-line bg-surface px-3 py-2 text-base placeholder:text-muted sm:text-sm"
@@ -1116,7 +1283,10 @@ export function AssessmentWorkspace({
             {modalItemType === "finding" && (
               <>
                 <label className="block space-y-1 text-sm">
-                  <span>Type</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Tags className="size-4 text-muted" aria-hidden="true" />
+                    Type
+                  </span>
                   <select
                     className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2"
                     value={form.findingType ?? "DIFFICULTY"}
@@ -1130,7 +1300,13 @@ export function AssessmentWorkspace({
                   </select>
                 </label>
                 <label className="block space-y-1 text-sm">
-                  <span>Statut clinique</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <BadgeCheck
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Statut clinique
+                  </span>
                   <select
                     className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2"
                     value={form.clinicalStatus ?? "HYPOTHESIS"}
@@ -1138,61 +1314,66 @@ export function AssessmentWorkspace({
                       setForm({ ...form, clinicalStatus: event.target.value })
                     }
                   >
-                    {Object.entries(clinicalStatusLabels).map(([key, label]) => (
-                      <option key={key} value={key}>{label}</option>
-                    ))}
+                    {Object.entries(clinicalStatusLabels).map(
+                      ([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ),
+                    )}
                   </select>
                 </label>
                 <label className="block space-y-1 text-sm">
-                  <span>Domaine</span>
-                  <select
-                    className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2"
+                  <span className="inline-flex items-center gap-1.5">
+                    <PanelsTopLeft
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Domaine clinique
+                  </span>
+                  <SearchableSelect
+                    id="assessment-finding-domain"
+                    label="Domaine clinique"
+                    options={domainOptions}
                     value={form.domainId ?? ""}
-                    onChange={(event) =>
+                    placeholder="Rechercher un domaine…"
+                    emptyOptionLabel="Aucun domaine renseigné"
+                    onChange={(value) =>
                       setForm({
                         ...form,
-                        domainId: event.target.value || null,
+                        domainId: value || null,
                         difficultyId: null,
                         skillId: null,
                       })
                     }
-                  >
-                    <option value="">Non renseigné</option>
-                    {references
-                      .filter((domain) => domain.isActive)
-                      .map((domain) => (
-                        <option key={domain.id} value={domain.id}>
-                          {domain.label}
-                        </option>
-                      ))}
-                  </select>
+                  />
                 </label>
                 <label className="block space-y-1 text-sm">
-                  <span>Difficulté</span>
-                  <select
-                    className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2"
+                  <span className="inline-flex items-center gap-1.5">
+                    <Tags className="size-4 text-muted" aria-hidden="true" />
+                    Difficulté clinique
+                  </span>
+                  <SearchableSelect
+                    id="assessment-finding-difficulty"
+                    label="Difficulté clinique"
+                    options={difficultyOptions}
                     value={form.difficultyId ?? ""}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        difficultyId: event.target.value || null,
-                      })
+                    placeholder="Rechercher une difficulté…"
+                    emptyOptionLabel="Aucune difficulté renseignée"
+                    onChange={(value) =>
+                      setForm({ ...form, difficultyId: value || null })
                     }
-                  >
-                    <option value="">Non renseignée</option>
-                    {references
-                      .flatMap((domain) => domain.difficulties)
-                      .filter((item) => item.isActive)
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label}
-                        </option>
-                      ))}
-                  </select>
+                  />
                 </label>
                 <label className="block space-y-1 text-sm">
                   <span>
-                    Observation <RequiredMark />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Activity
+                        className="size-4 text-muted"
+                        aria-hidden="true"
+                      />
+                      Observation <RequiredMark />
+                    </span>
                   </span>
                   <textarea
                     placeholder="Décrivez un fait observé, avec son contexte si utile…"
@@ -1209,7 +1390,10 @@ export function AssessmentWorkspace({
             {modalItemType === "diagnosis" && (
               <>
                 <label className="block space-y-1 text-sm">
-                  <span>Code (facultatif)</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Hash className="size-4 text-muted" aria-hidden="true" />
+                    Code (facultatif)
+                  </span>
                   <Input
                     placeholder="Ex. F80.2"
                     value={form.diagnosisCode ?? ""}
@@ -1227,14 +1411,24 @@ export function AssessmentWorkspace({
                       setForm({ ...form, clinicalStatus: event.target.value })
                     }
                   >
-                    {Object.entries(clinicalStatusLabels).map(([key, label]) => (
-                      <option key={key} value={key}>{label}</option>
-                    ))}
+                    {Object.entries(clinicalStatusLabels).map(
+                      ([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ),
+                    )}
                   </select>
                 </label>
                 <label className="block space-y-1 text-sm">
                   <span>
-                    Diagnostic <RequiredMark />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Stethoscope
+                        className="size-4 text-muted"
+                        aria-hidden="true"
+                      />
+                      Diagnostic <RequiredMark />
+                    </span>
                   </span>
                   <Input
                     placeholder="Intitulé du diagnostic ou de l’hypothèse"
@@ -1246,7 +1440,13 @@ export function AssessmentWorkspace({
                   />
                 </label>
                 <label className="block space-y-1 text-sm">
-                  <span>Justification</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlignLeft
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Justification
+                  </span>
                   <textarea
                     placeholder="Éléments cliniques qui motivent cette conclusion…"
                     className="min-h-24 w-full rounded-lg border border-line bg-surface px-3 py-2 text-base placeholder:text-muted sm:text-sm"
@@ -1262,7 +1462,13 @@ export function AssessmentWorkspace({
               <>
                 <label className="block space-y-1 text-sm">
                   <span>
-                    Séance <RequiredMark />
+                    <span className="inline-flex items-center gap-1.5">
+                      <UserRound
+                        className="size-4 text-muted"
+                        aria-hidden="true"
+                      />
+                      Séance <RequiredMark />
+                    </span>
                   </span>
                   <select
                     className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2"
@@ -1287,7 +1493,13 @@ export function AssessmentWorkspace({
                   </select>
                 </label>
                 <label className="block space-y-1 text-sm">
-                  <span>Rôle dans le bilan</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <UserRound
+                      className="size-4 text-muted"
+                      aria-hidden="true"
+                    />
+                    Rôle dans le bilan
+                  </span>
                   <select
                     className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2"
                     value={form.role ?? "TESTING"}
@@ -1316,7 +1528,11 @@ export function AssessmentWorkspace({
                 {saving && (
                   <LoaderCircle className="animate-spin" aria-hidden="true" />
                 )}
-                {saving ? "Enregistrement…" : isEditingModal ? "Enregistrer" : "Ajouter"}
+                {saving
+                  ? "Enregistrement…"
+                  : isEditingModal
+                    ? "Enregistrer"
+                    : "Ajouter"}
               </Button>
             </div>
           </form>
@@ -1347,7 +1563,11 @@ export function AssessmentWorkspace({
       )}
       {pendingDelete && (
         <ConfirmDialog
-          title={pendingDelete.type === "document" ? "Supprimer ce brouillon ?" : "Supprimer cet élément ?"}
+          title={
+            pendingDelete.type === "document"
+              ? "Supprimer ce brouillon ?"
+              : "Supprimer cet élément ?"
+          }
           description={
             pendingDelete.type === "document"
               ? `Le brouillon « ${pendingDelete.title} » sera supprimé et ne sera plus accessible.`
@@ -1384,8 +1604,24 @@ function TabLoading({ isLoading }) {
 
 function InfoAlert({ children }) {
   return (
-    <div className="rounded-lg bg-info/10 p-3 text-sm text-info">
+    <div className="flex items-start gap-2 rounded-lg bg-info/10 p-3 text-sm text-info">
+      <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       {children}
+    </div>
+  );
+}
+
+function FormField({ id, label, Icon, required = false, error, children }) {
+  return (
+    <div className="space-y-1.5">
+      <RequiredLabel htmlFor={id} required={required}>
+        <span className="inline-flex items-center gap-1.5">
+          {Icon && <Icon className="size-4 text-muted" aria-hidden="true" />}
+          {label}
+        </span>
+      </RequiredLabel>
+      {children}
+      <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>
   );
 }

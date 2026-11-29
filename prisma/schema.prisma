@@ -31,6 +31,9 @@ model User {
   findingsRecorded           AssessmentFinding[]
   diagnosesRecorded          AssessmentDiagnosis[]
   clinicalDocumentsFinalized ClinicalDocument[]    @relation("ClinicalDocumentFinalizedBy")
+  therapyPlansCreated        TherapyPlan[]         @relation("TherapyPlanCreatedBy")
+  therapyPlansDeleted        TherapyPlan[]         @relation("TherapyPlanDeletedBy")
+  therapyPlanRevisions       TherapyPlanRevision[]
 
   @@map("users")
 }
@@ -67,6 +70,7 @@ model Clinic {
   clinicalSkills       ClinicalSkill[]
   assessments          Assessment[]
   clinicalDocuments    ClinicalDocument[]
+  therapyPlans         TherapyPlan[]
 
   @@map("clinics")
 }
@@ -232,6 +236,7 @@ model Patient {
   waitingPatients   WaitingPatient[]
   assessments       Assessment[]
   clinicalDocuments ClinicalDocument[]
+  therapyPlans      TherapyPlan[]
 
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -549,16 +554,17 @@ model Assessment {
   deletedAt    DateTime?        @map("deleted_at")
   deletedById  String?          @map("deleted_by_id")
 
-  clinic    Clinic                @relation(fields: [clinicId], references: [id])
-  patient   Patient               @relation(fields: [patientId], references: [id])
-  createdBy User                  @relation("AssessmentCreatedBy", fields: [createdById], references: [id])
-  updatedBy User?                 @relation("AssessmentUpdatedBy", fields: [updatedById], references: [id])
-  sessions  AssessmentSession[]
-  sections  AssessmentSection[]
-  tests     AssessmentTest[]
-  findings  AssessmentFinding[]
-  diagnoses AssessmentDiagnosis[]
-  documents ClinicalDocument[]
+  clinic       Clinic                @relation(fields: [clinicId], references: [id])
+  patient      Patient               @relation(fields: [patientId], references: [id])
+  createdBy    User                  @relation("AssessmentCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?                 @relation("AssessmentUpdatedBy", fields: [updatedById], references: [id])
+  sessions     AssessmentSession[]
+  sections     AssessmentSection[]
+  tests        AssessmentTest[]
+  findings     AssessmentFinding[]
+  diagnoses    AssessmentDiagnosis[]
+  documents    ClinicalDocument[]
+  therapyPlans TherapyPlan[]
 
   @@index([clinicId, patientId])
   @@map("assessments")
@@ -758,12 +764,83 @@ model ClinicalDocumentVersion {
 }
 
 model TherapyGoal {
-  id           String  @id @default(cuid())
-  difficultyId String? @map("difficulty_id")
-  skillId      String? @map("skill_id")
+  id            String            @id @default(cuid())
+  therapyPlanId String            @map("therapy_plan_id")
+  title         String
+  description   String?           @db.Text
+  status        TherapyGoalStatus @default(NOT_STARTED)
+  targetDate    DateTime?         @map("target_date")
+  difficultyId  String?           @map("difficulty_id")
+  skillId       String?           @map("skill_id")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
 
-  difficulty ClinicalDifficulty? @relation(fields: [difficultyId], references: [id])
-  skill      ClinicalSkill?      @relation(fields: [skillId], references: [id])
+  therapyPlan TherapyPlan         @relation(fields: [therapyPlanId], references: [id])
+  difficulty  ClinicalDifficulty? @relation(fields: [difficultyId], references: [id])
+  skill       ClinicalSkill?      @relation(fields: [skillId], references: [id])
 
+  @@index([therapyPlanId])
   @@map("therapy_goals")
+}
+
+model TherapyPlan {
+  id           String            @id @default(cuid())
+  clinicId     String            @map("clinic_id")
+  patientId    String            @map("patient_id")
+  assessmentId String?           @map("assessment_id")
+  title        String
+  status       TherapyPlanStatus @default(DRAFT)
+  startDate    DateTime?         @map("start_date")
+  endDate      DateTime?         @map("end_date")
+  summary      String?           @db.Text
+  changeReason String?           @map("change_reason") @db.Text
+  createdById  String            @map("created_by_id")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  deletedAt    DateTime?         @map("deleted_at")
+  deletedById  String?           @map("deleted_by_id")
+
+  clinic     Clinic                @relation(fields: [clinicId], references: [id])
+  patient    Patient               @relation(fields: [patientId], references: [id])
+  assessment Assessment?           @relation(fields: [assessmentId], references: [id])
+  createdBy  User                  @relation("TherapyPlanCreatedBy", fields: [createdById], references: [id])
+  deletedBy  User?                 @relation("TherapyPlanDeletedBy", fields: [deletedById], references: [id])
+  goals      TherapyGoal[]
+  revisions  TherapyPlanRevision[]
+
+  @@index([clinicId, patientId, deletedAt])
+  @@index([assessmentId])
+  @@map("therapy_plans")
+}
+
+model TherapyPlanRevision {
+  id            String   @id @default(cuid())
+  therapyPlanId String   @map("therapy_plan_id")
+  snapshotJson  Json     @map("snapshot_json")
+  changeSummary String   @map("change_summary") @db.Text
+  changeReason  String?  @map("change_reason") @db.Text
+  createdById   String   @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  therapyPlan TherapyPlan @relation(fields: [therapyPlanId], references: [id])
+  createdBy   User        @relation(fields: [createdById], references: [id])
+
+  @@index([therapyPlanId, createdAt])
+  @@map("therapy_plan_revisions")
+}
+
+enum TherapyPlanStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum TherapyGoalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  ACHIEVED
+  PARTIALLY_ACHIEVED
+  ABANDONED
 }
