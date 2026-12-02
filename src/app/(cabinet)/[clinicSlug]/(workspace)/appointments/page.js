@@ -51,6 +51,9 @@ export default async function AppointmentsPage({ params }) {
         canCreateWaitingList: grants.includes("waiting_list.create"),
         canCallWaitingList: grants.includes("waiting_list.call"),
         canCancelWaitingList: grants.includes("waiting_list.cancel"),
+        canConsumePatientPackages: grants.includes("patient_packages.consume"),
+        canCreatePayments: grants.includes("payments.create"),
+        canViewPatientPackages: grants.includes("patient_packages.view"),
       }}
     />
   );

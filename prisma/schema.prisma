@@ -34,6 +34,9 @@ model User {
   therapyPlansCreated        TherapyPlan[]         @relation("TherapyPlanCreatedBy")
   therapyPlansDeleted        TherapyPlan[]         @relation("TherapyPlanDeletedBy")
   therapyPlanRevisions       TherapyPlanRevision[]
+  patientPackagesPurchased   PatientPackage[]      @relation("PatientPackagePurchasedBy")
+  packageTransactionsRecorded PackageTransaction[]  @relation("PackageTransactionRecordedBy")
+  patientPaymentsRecorded    PatientPayment[]      @relation("PatientPaymentRecordedBy")
 
   @@map("users")
 }
@@ -71,6 +74,9 @@ model Clinic {
   assessments          Assessment[]
   clinicalDocuments    ClinicalDocument[]
   therapyPlans         TherapyPlan[]
+  therapyPackages      TherapyPackage[]
+  patientPackages      PatientPackage[]
+  patientPayments      PatientPayment[]
 
   @@map("clinics")
 }
@@ -237,6 +243,8 @@ model Patient {
   assessments       Assessment[]
   clinicalDocuments ClinicalDocument[]
   therapyPlans      TherapyPlan[]
+  patientPackages   PatientPackage[]
+  patientPayments   PatientPayment[]
 
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -385,6 +393,7 @@ model Session {
   clinicId        String        @map("clinic_id")
   patientId       String        @map("patient_id")
   appointmentId   String?       @map("appointment_id")
+  patientPackageId String?      @map("patient_package_id")
   startedAt       DateTime      @map("started_at")
   endedAt         DateTime?     @map("ended_at")
   durationMinutes Int?          @map("duration_minutes")
@@ -395,10 +404,12 @@ model Session {
 
   patient           Patient            @relation(fields: [patientId], references: [id])
   appointment       Appointment?       @relation(fields: [appointmentId], references: [id])
+  patientPackage    PatientPackage?    @relation(fields: [patientPackageId], references: [id])
   clinic            Clinic             @relation(fields: [clinicId], references: [id])
   sessionNotes      SessionNote[]
   waitingEntry      WaitingPatient?
   assessmentSession AssessmentSession?
+  packageTransactions PackageTransaction[]
 
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -408,6 +419,7 @@ model Session {
   @@index([clinicId, startedAt])
   @@index([patientId])
   @@index([appointmentId])
+  @@index([patientPackageId])
   @@map("sessions")
 }
 
@@ -843,4 +855,120 @@ enum TherapyGoalStatus {
   ACHIEVED
   PARTIALLY_ACHIEVED
   ABANDONED
+}
+
+enum PackageStatus {
+  ACTIVE
+  EXHAUSTED
+  EXPIRED
+  SUSPENDED
+}
+
+enum PackagePaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  CHECK
+}
+
+enum TransactionType {
+  PURCHASE
+  CONSUMPTION
+  ADJUSTMENT
+  EXPIRY
+  REFUND
+}
+
+model TherapyPackage {
+  id           String   @id @default(cuid())
+  clinicId     String   @map("clinic_id")
+  name         String
+  description  String?
+  sessionCount Int      @map("session_count")
+  price        Decimal  @db.Decimal(10, 2)
+  validityDays Int?     @map("validity_days")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  clinic          Clinic           @relation(fields: [clinicId], references: [id])
+  patientPackages PatientPackage[]
+
+  @@index([clinicId, isActive])
+  @@map("therapy_packages")
+}
+
+model PatientPackage {
+  id               String               @id @default(cuid())
+  clinicId         String               @map("clinic_id")
+  patientId        String               @map("patient_id")
+  packageId        String?              @map("package_id")
+  agreedPrice      Decimal              @db.Decimal(10, 2) @map("agreed_price")
+  discountAmount   Decimal?             @db.Decimal(10, 2) @map("discount_amount")
+  sessionsIncluded Int                  @map("sessions_included")
+  sessionsConsumed Int                  @default(0) @map("sessions_consumed")
+  status           PackageStatus        @default(ACTIVE)
+  paymentStatus    PackagePaymentStatus @default(UNPAID) @map("payment_status")
+  purchasedAt      DateTime             @default(now()) @map("purchased_at")
+  expiresAt        DateTime?            @map("expires_at")
+  notes            String?              @db.Text
+  deletedAt        DateTime?            @map("deleted_at")
+  purchasedById    String               @map("purchased_by_id")
+
+  clinic         Clinic               @relation(fields: [clinicId], references: [id])
+  patient        Patient              @relation(fields: [patientId], references: [id])
+  package        TherapyPackage?      @relation(fields: [packageId], references: [id])
+  purchasedBy    User                 @relation("PatientPackagePurchasedBy", fields: [purchasedById], references: [id])
+  transactions   PackageTransaction[]
+  payments       PatientPayment[]
+  sessions       Session[]
+
+  @@index([clinicId, patientId])
+  @@index([patientId, status])
+  @@map("patient_packages")
+}
+
+model PackageTransaction {
+  id               String          @id @default(cuid())
+  patientPackageId String          @map("patient_package_id")
+  type             TransactionType
+  deltaSessions    Int             @map("delta_sessions")
+  sessionId        String?         @map("session_id")
+  notes            String?         @db.Text
+  recordedById     String          @map("recorded_by_id")
+  recordedAt       DateTime        @default(now()) @map("recorded_at")
+
+  patientPackage PatientPackage @relation(fields: [patientPackageId], references: [id])
+  session        Session?        @relation(fields: [sessionId], references: [id])
+  recordedBy     User            @relation("PackageTransactionRecordedBy", fields: [recordedById], references: [id])
+
+  @@index([patientPackageId, recordedAt])
+  @@map("package_transactions")
+}
+
+model PatientPayment {
+  id               String        @id @default(cuid())
+  clinicId         String        @map("clinic_id")
+  patientId        String        @map("patient_id")
+  patientPackageId String?       @map("patient_package_id")
+  amount           Decimal       @db.Decimal(10, 2)
+  method           PaymentMethod
+  notes            String?       @db.Text
+  recordedById     String        @map("recorded_by_id")
+  paidAt           DateTime      @default(now()) @map("paid_at")
+
+  clinic         Clinic          @relation(fields: [clinicId], references: [id])
+  patient        Patient         @relation(fields: [patientId], references: [id])
+  patientPackage PatientPackage? @relation(fields: [patientPackageId], references: [id])
+  recordedBy     User            @relation("PatientPaymentRecordedBy", fields: [recordedById], references: [id])
+
+  @@index([clinicId, patientId])
+  @@index([patientPackageId])
+  @@map("patient_payments")
 }

@@ -18,7 +18,22 @@ import {
   FileText,
   AlignLeft,
   MessageSquareText,
+  Coins,
+  Package,
+  Receipt,
+  CreditCard,
+  AlertCircle,
+  Eye,
+  SlidersHorizontal,
+  Pause,
 } from "lucide-react";
+import {
+  formatDH,
+  packageStatuses,
+  packagePaymentStatuses,
+  paymentMethods,
+  PackageLedgerModal,
+} from "@/components/cabinet/billing-workspace";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,6 +64,14 @@ import {
 } from "@/components/ui/table";
 import { formatPatientAge } from "@/lib/patient-format";
 import { PatientAppointmentTabs } from "@/components/cabinet/patient-appointments";
+
+function getPackageRemainingBalance(patientPackage) {
+  const totalPaid = (patientPackage.payments || []).reduce(
+    (sum, payment) => sum + Number(payment.amount || 0),
+    0,
+  );
+  return Math.max(0, Number(patientPackage.agreedPrice) - totalPaid);
+}
 
 const emptyMedicalProfile = {
   medicalHistory: "",
@@ -150,7 +173,13 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   const base = `/api/clinic/${encodeURIComponent(clinicSlug)}`;
   const [patient, setPatient] = useState(null);
   const [documents, setDocuments] = useState([]);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== "undefined") {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      if (tab) return tab;
+    }
+    return "overview";
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -186,10 +215,72 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     assessmentId: "",
   });
 
-  useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab) setActiveTab(tab);
-  }, []);
+  const [patientPackages, setPatientPackages] = useState([]);
+  const [patientPackagesLoading, setPatientPackagesLoading] = useState(true);
+  const [patientPackagesError, setPatientPackagesError] = useState("");
+  const [patientPackagesRefresh, setPatientPackagesRefresh] = useState(0);
+
+  const [patientPayments, setPatientPayments] = useState([]);
+  const [patientPaymentsLoading, setPatientPaymentsLoading] = useState(true);
+  const [patientPaymentsError, setPatientPaymentsError] = useState("");
+  const [patientPaymentsRefresh, setPatientPaymentsRefresh] = useState(0);
+
+  const [catalogPackages, setCatalogPackages] = useState([]);
+
+  const [sellPackageOpen, setSellPackageOpen] = useState(false);
+  const [sellPackageForm, setSellPackageForm] = useState({
+    packageId: "",
+    sessionsIncluded: "10",
+    agreedPrice: "2000",
+    discountAmount: "",
+    expiresAt: "",
+    notes: "",
+    withInitialPayment: false,
+    initialPaymentAmount: "",
+    initialPaymentMethod: "CASH",
+  });
+  const [sellPackageSaving, setSellPackageSaving] = useState(false);
+  const [sellPackageError, setSellPackageError] = useState("");
+
+  const [editingPatientPackage, setEditingPatientPackage] = useState(null);
+  const [patientPackageEditForm, setPatientPackageEditForm] = useState({
+    sessionsIncluded: "",
+    agreedPrice: "",
+    discountAmount: "",
+    expiresAt: "",
+  });
+  const [patientPackageEditSaving, setPatientPackageEditSaving] = useState(false);
+  const [patientPackageEditError, setPatientPackageEditError] = useState("");
+
+  const [adjustingPatientPackage, setAdjustingPatientPackage] = useState(null);
+  const [packageAdjustmentForm, setPackageAdjustmentForm] = useState({
+    sessionsToAdd: "1",
+    notes: "",
+  });
+  const [packageAdjustmentSaving, setPackageAdjustmentSaving] = useState(false);
+  const [packageAdjustmentError, setPackageAdjustmentError] = useState("");
+
+  const [pendingDeletePatientPackage, setPendingDeletePatientPackage] =
+    useState(null);
+  const [pendingSuspendPatientPackage, setPendingSuspendPatientPackage] =
+    useState(null);
+  const [patientPackageActionSaving, setPatientPackageActionSaving] =
+    useState(false);
+
+  const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
+  const [recordPaymentForm, setRecordPaymentForm] = useState({
+    patientPackageId: "",
+    amount: "",
+    method: "CASH",
+    paidAt: new Date().toISOString().slice(0, 10),
+    notes: "",
+  });
+  const [recordPaymentSaving, setRecordPaymentSaving] = useState(false);
+  const [recordPaymentError, setRecordPaymentError] = useState("");
+
+  const [selectedLedgerPackage, setSelectedLedgerPackage] = useState(null);
+  const [pendingDeletePayment, setPendingDeletePayment] = useState(null);
+  const [deletingPayment, setDeletingPayment] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -239,7 +330,6 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   useEffect(() => {
     if (!permissions.canViewAssessments) return undefined;
     let active = true;
-    setAssessmentsLoading(true);
     apiRequest(`${base}/assessments?patientId=${encodeURIComponent(patientId)}`)
       .then(({ assessments: loadedAssessments }) => {
         if (active) {
@@ -280,6 +370,72 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
       active = false;
     };
   }, [base, patientId, permissions.canViewTherapyPlans, therapyPlansRefresh]);
+
+  useEffect(() => {
+    if (!permissions.canViewPatientPackages) return undefined;
+    let active = true;
+    apiRequest(
+      `${base}/billing/patient-packages?patientId=${encodeURIComponent(patientId)}`,
+    )
+      .then(({ patientPackages: loadedPackages }) => {
+        if (active) {
+          setPatientPackages(loadedPackages);
+          setPatientPackagesError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setPatientPackagesError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setPatientPackagesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    base,
+    patientId,
+    permissions.canViewPatientPackages,
+    patientPackagesRefresh,
+  ]);
+
+  useEffect(() => {
+    if (!permissions.canViewPayments) return undefined;
+    let active = true;
+    apiRequest(
+      `${base}/billing/payments?patientId=${encodeURIComponent(patientId)}`,
+    )
+      .then(({ payments: loadedPayments }) => {
+        if (active) {
+          setPatientPayments(loadedPayments);
+          setPatientPaymentsError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setPatientPaymentsError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setPatientPaymentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [base, patientId, permissions.canViewPayments, patientPaymentsRefresh]);
+
+  useEffect(() => {
+    if (!permissions.canCreatePatientPackages) return undefined;
+    let active = true;
+    apiRequest(`${base}/billing/packages?activeOnly=true`)
+      .then(({ packages: loadedCatalog }) => {
+        if (active) {
+          setCatalogPackages(loadedCatalog);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [base, permissions.canCreatePatientPackages]);
 
   function reloadPatient() {
     setIsLoading(true);
@@ -509,6 +665,275 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     }
   }
 
+  function handleSelectCatalogTemplate(pkgId) {
+    if (!pkgId) {
+      setSellPackageForm((prev) => ({
+        ...prev,
+        packageId: "",
+      }));
+      return;
+    }
+    const selected = catalogPackages.find((p) => p.id === pkgId);
+    if (selected) {
+      let expDate = "";
+      if (selected.validityDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + selected.validityDays);
+        expDate = d.toISOString().slice(0, 10);
+      }
+      setSellPackageForm((prev) => ({
+        ...prev,
+        packageId: selected.id,
+        sessionsIncluded: String(selected.sessionCount),
+        agreedPrice: String(selected.price),
+        expiresAt: expDate,
+        notes: selected.description || selected.name,
+      }));
+    }
+  }
+
+  async function submitSellPackage(event) {
+    event.preventDefault();
+    setSellPackageSaving(true);
+    setSellPackageError("");
+    try {
+      await apiRequest(`${base}/billing/patient-packages`, {
+        method: "POST",
+        body: JSON.stringify({
+          patientId,
+          packageId: sellPackageForm.packageId || null,
+          agreedPrice: Number(sellPackageForm.agreedPrice),
+          discountAmount: sellPackageForm.discountAmount
+            ? Number(sellPackageForm.discountAmount)
+            : null,
+          sessionsIncluded: Number(sellPackageForm.sessionsIncluded),
+          expiresAt: sellPackageForm.expiresAt
+            ? new Date(sellPackageForm.expiresAt).toISOString()
+            : null,
+          notes: sellPackageForm.notes || null,
+          withInitialPayment: Boolean(sellPackageForm.withInitialPayment),
+          initialPaymentAmount:
+            sellPackageForm.withInitialPayment &&
+            sellPackageForm.initialPaymentAmount
+              ? Number(sellPackageForm.initialPaymentAmount)
+              : undefined,
+          initialPaymentMethod: sellPackageForm.withInitialPayment
+            ? sellPackageForm.initialPaymentMethod
+            : undefined,
+        }),
+      });
+      notifyToast("Forfait souscrit avec succès.");
+      setSellPackageOpen(false);
+      setPatientPackagesRefresh((c) => c + 1);
+      setPatientPaymentsRefresh((c) => c + 1);
+      setSellPackageForm({
+        packageId: "",
+        sessionsIncluded: "10",
+        agreedPrice: "2000",
+        discountAmount: "",
+        expiresAt: "",
+        notes: "",
+        withInitialPayment: false,
+        initialPaymentAmount: "",
+        initialPaymentMethod: "CASH",
+      });
+    } catch (requestError) {
+      setSellPackageError(requestError.message);
+      notifyToast(requestError.message, "error");
+    } finally {
+      setSellPackageSaving(false);
+    }
+  }
+
+  function openEditPatientPackage(pkg) {
+    setPatientPackageEditError("");
+    setPatientPackageEditForm({
+      sessionsIncluded: String(pkg.sessionsIncluded),
+      agreedPrice: String(pkg.agreedPrice),
+      discountAmount:
+        pkg.discountAmount != null ? String(pkg.discountAmount) : "",
+      expiresAt: pkg.expiresAt
+        ? new Date(pkg.expiresAt).toISOString().slice(0, 10)
+        : "",
+    });
+    setEditingPatientPackage(pkg);
+  }
+
+  async function submitPatientPackageEdit(event) {
+    event.preventDefault();
+    if (!editingPatientPackage) return;
+    setPatientPackageEditSaving(true);
+    setPatientPackageEditError("");
+    try {
+      await apiRequest(
+        `${base}/billing/patient-packages/${encodeURIComponent(editingPatientPackage.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            sessionsIncluded: Number(patientPackageEditForm.sessionsIncluded),
+            agreedPrice: Number(patientPackageEditForm.agreedPrice),
+            discountAmount: patientPackageEditForm.discountAmount
+              ? Number(patientPackageEditForm.discountAmount)
+              : null,
+            expiresAt: patientPackageEditForm.expiresAt
+              ? new Date(patientPackageEditForm.expiresAt).toISOString()
+              : null,
+          }),
+        },
+      );
+      notifyToast("Le forfait a été modifié.");
+      setEditingPatientPackage(null);
+      setPatientPackagesRefresh((current) => current + 1);
+    } catch (requestError) {
+      setPatientPackageEditError(requestError.message);
+    } finally {
+      setPatientPackageEditSaving(false);
+    }
+  }
+
+  function openPackageAdjustment(pkg) {
+    setPackageAdjustmentError("");
+    setPackageAdjustmentForm({ sessionsToAdd: "1", notes: "" });
+    setAdjustingPatientPackage(pkg);
+  }
+
+  async function submitPackageAdjustment(event) {
+    event.preventDefault();
+    if (!adjustingPatientPackage) return;
+    setPackageAdjustmentSaving(true);
+    setPackageAdjustmentError("");
+    try {
+      await apiRequest(
+        `${base}/billing/patient-packages/${encodeURIComponent(adjustingPatientPackage.id)}/transactions`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            type: "ADJUSTMENT",
+            deltaSessions: Number(packageAdjustmentForm.sessionsToAdd),
+            notes: packageAdjustmentForm.notes.trim(),
+          }),
+        },
+      );
+      notifyToast("Les séances ont été ajoutées au forfait.");
+      setAdjustingPatientPackage(null);
+      setPatientPackagesRefresh((current) => current + 1);
+    } catch (requestError) {
+      setPackageAdjustmentError(requestError.message);
+    } finally {
+      setPackageAdjustmentSaving(false);
+    }
+  }
+
+  async function confirmDeletePatientPackage() {
+    if (!pendingDeletePatientPackage) return;
+    setPatientPackageActionSaving(true);
+    try {
+      await apiRequest(
+        `${base}/billing/patient-packages/${encodeURIComponent(pendingDeletePatientPackage.id)}`,
+        { method: "DELETE" },
+      );
+      notifyToast("Le forfait a été supprimé.");
+      setPendingDeletePatientPackage(null);
+      setPatientPackagesRefresh((current) => current + 1);
+    } catch (requestError) {
+      notifyToast(requestError.message, "error");
+    } finally {
+      setPatientPackageActionSaving(false);
+    }
+  }
+
+  async function confirmSuspendPatientPackage() {
+    if (!pendingSuspendPatientPackage) return;
+    setPatientPackageActionSaving(true);
+    try {
+      await apiRequest(
+        `${base}/billing/patient-packages/${encodeURIComponent(pendingSuspendPatientPackage.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status: "SUSPENDED" }),
+        },
+      );
+      notifyToast("Le forfait a été suspendu.");
+      setPendingSuspendPatientPackage(null);
+      setPatientPackagesRefresh((current) => current + 1);
+    } catch (requestError) {
+      notifyToast(requestError.message, "error");
+    } finally {
+      setPatientPackageActionSaving(false);
+    }
+  }
+
+  function openRecordPaymentModal(prefillPackage = null) {
+    if (prefillPackage) {
+      const remaining = getPackageRemainingBalance(prefillPackage);
+      setRecordPaymentForm({
+        patientPackageId: prefillPackage.id,
+        amount: remaining > 0 ? String(remaining) : "",
+        method: "CASH",
+        paidAt: new Date().toISOString().slice(0, 10),
+        notes: `Règlement pour ${prefillPackage.package?.name || "forfait"}`,
+      });
+    } else {
+      setRecordPaymentForm({
+        patientPackageId: "",
+        amount: "",
+        method: "CASH",
+        paidAt: new Date().toISOString().slice(0, 10),
+        notes: "",
+      });
+    }
+    setRecordPaymentError("");
+    setRecordPaymentOpen(true);
+  }
+
+  async function submitRecordPayment(event) {
+    event.preventDefault();
+    setRecordPaymentSaving(true);
+    setRecordPaymentError("");
+    try {
+      await apiRequest(`${base}/billing/payments`, {
+        method: "POST",
+        body: JSON.stringify({
+          patientId,
+          patientPackageId: recordPaymentForm.patientPackageId || null,
+          amount: Number(recordPaymentForm.amount),
+          method: recordPaymentForm.method,
+          paidAt: recordPaymentForm.paidAt
+            ? new Date(recordPaymentForm.paidAt).toISOString()
+            : new Date().toISOString(),
+          notes: recordPaymentForm.notes || null,
+        }),
+      });
+      notifyToast("Paiement enregistré avec succès.");
+      setRecordPaymentOpen(false);
+      setPatientPaymentsRefresh((c) => c + 1);
+      setPatientPackagesRefresh((c) => c + 1);
+    } catch (requestError) {
+      setRecordPaymentError(requestError.message);
+      notifyToast(requestError.message, "error");
+    } finally {
+      setRecordPaymentSaving(false);
+    }
+  }
+
+  async function confirmDeletePayment() {
+    if (!pendingDeletePayment) return;
+    setDeletingPayment(true);
+    try {
+      await apiRequest(`${base}/billing/payments/${pendingDeletePayment.id}`, {
+        method: "DELETE",
+      });
+      notifyToast("Paiement supprimé.");
+      setPendingDeletePayment(null);
+      setPatientPaymentsRefresh((c) => c + 1);
+      setPatientPackagesRefresh((c) => c + 1);
+    } catch (requestError) {
+      notifyToast(requestError.message, "error");
+    } finally {
+      setDeletingPayment(false);
+    }
+  }
+
   if (isLoading && !patient) return <LoadingState />;
 
   const visibleTabs = tabs.filter(
@@ -516,7 +941,10 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
       (id !== "documents" || permissions.canViewDocuments) &&
       (id !== "appointments" || permissions.canViewAppointments) &&
       (id !== "sessions" || permissions.canViewSessions) &&
-      (id !== "plans" || permissions.canViewTherapyPlans),
+      (id !== "plans" || permissions.canViewTherapyPlans) &&
+      (id !== "payments" ||
+        permissions.canViewPatientPackages ||
+        permissions.canViewPayments),
   );
   const status = patientStatuses[patient?.status] ?? {
     label: patient?.status ?? "—",
@@ -1047,16 +1475,440 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
           )}
 
           {activeTab === "payments" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Packages &amp; Paiements</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted">
-                  Disponible dans une étape ultérieure.
+            <div className="space-y-6">
+              <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3.5 text-sm text-muted">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Info className="size-4" aria-hidden="true" />
+                </span>
+                <p className="pt-1 leading-relaxed">
+                  Suivez les forfaits de séances souscrits par le patient,
+                  l’état de consommation des séances et les versements
+                  enregistrés.
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+
+              {/* Section 1: Forfaits du patient */}
+              <Card>
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Package
+                        className="size-5 text-primary"
+                        aria-hidden="true"
+                      />
+                      Forfaits du patient ({patientPackages.length})
+                    </CardTitle>
+                    <p className="mt-1 text-xs text-muted">
+                      Abonnements et carnets de séances attribués à ce patient.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {permissions.canCreatePatientPackages && (
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setSellPackageForm({
+                            packageId: "",
+                            sessionsIncluded: "10",
+                            agreedPrice: "2000",
+                            discountAmount: "",
+                            expiresAt: "",
+                            notes: "",
+                            withInitialPayment: false,
+                            initialPaymentAmount: "",
+                            initialPaymentMethod: "CASH",
+                          });
+                          setSellPackageError("");
+                          setSellPackageOpen(true);
+                        }}
+                      >
+                        <Plus aria-hidden="true" />
+                        Vendre un forfait
+                      </Button>
+                    )}
+                    {permissions.canCreatePayments && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => openRecordPaymentModal()}
+                      >
+                        <CreditCard aria-hidden="true" />
+                        Enregistrer un paiement
+                      </Button>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {patientPackagesLoading ? (
+                    <LoadingState />
+                  ) : patientPackagesError ? (
+                    <ErrorBanner message={patientPackagesError} />
+                  ) : patientPackages.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line px-5 py-12 text-center">
+                      <Package
+                        className="mb-3 size-10 text-muted"
+                        aria-hidden="true"
+                      />
+                      <h3 className="font-semibold text-fg">
+                        Aucun forfait souscrit
+                      </h3>
+                      <p className="mt-1 max-w-md text-sm text-muted">
+                        Ce patient n’a aucun forfait actif ou passé. Vendez un
+                        forfait pour suivre et déduire ses séances.
+                      </p>
+                      {permissions.canCreatePatientPackages && (
+                        <Button
+                          type="button"
+                          className="mt-4"
+                          onClick={() => {
+                            setSellPackageForm({
+                              packageId: "",
+                              sessionsIncluded: "10",
+                              agreedPrice: "2000",
+                              discountAmount: "",
+                              expiresAt: "",
+                              notes: "",
+                              withInitialPayment: false,
+                              initialPaymentAmount: "",
+                              initialPaymentMethod: "CASH",
+                            });
+                            setSellPackageError("");
+                            setSellPackageOpen(true);
+                          }}
+                        >
+                          <Plus aria-hidden="true" />
+                          Vendre un forfait
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {patientPackages.map((pkg) => {
+                        const status = packageStatuses[pkg.status] ?? {
+                          label: pkg.status,
+                          variant: "secondary",
+                        };
+                        const payStatus = packagePaymentStatuses[
+                          pkg.paymentStatus
+                        ] ?? {
+                          label: pkg.paymentStatus,
+                          variant: "secondary",
+                        };
+                        const pct = Math.min(
+                          100,
+                          Math.round(
+                            (pkg.sessionsConsumed / pkg.sessionsIncluded) * 100,
+                          ),
+                        );
+                        const isOverconsumed =
+                          pkg.sessionsConsumed > pkg.sessionsIncluded;
+                        const remainingSessions =
+                          pkg.sessionsIncluded - pkg.sessionsConsumed;
+
+                        return (
+                          <article
+                            key={pkg.id}
+                            className="flex flex-col justify-between rounded-xl border border-line bg-surface p-4 transition-all hover:border-line-strong hover:shadow-sm"
+                          >
+                            <div className="space-y-3">
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <h4 className="font-semibold text-fg">
+                                    {pkg.package?.name || "Forfait sur mesure"}
+                                  </h4>
+                                  <p className="mt-0.5 text-xs text-muted">
+                                    Souscrit le {formatDate(pkg.purchasedAt)}
+                                    {pkg.expiresAt ? (
+                                      <span>
+                                        {" "}
+                                        · Expire le {formatDate(pkg.expiresAt)}
+                                      </span>
+                                    ) : (
+                                      <span> · Sans expiration</span>
+                                    )}
+                                  </p>
+                                </div>
+                                <div className="text-right">
+                                  <span className="text-base font-bold text-primary">
+                                    {formatDH(pkg.agreedPrice)}
+                                  </span>
+                                  {pkg.discountAmount &&
+                                    Number(pkg.discountAmount) > 0 && (
+                                      <p className="text-[11px] text-muted line-through">
+                                        Remise : {formatDH(pkg.discountAmount)}
+                                      </p>
+                                    )}
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge
+                                  variant={status.variant}
+                                  title={status.description}
+                                >
+                                  {status.label}
+                                </Badge>
+                                <Badge
+                                  variant={payStatus.variant}
+                                  title={payStatus.description}
+                                >
+                                  {payStatus.label}
+                                </Badge>
+                              </div>
+
+                              {/* Barre de progression */}
+                              <div className="space-y-1.5 pt-1">
+                                <div className="flex justify-between text-xs">
+                                  <span className="font-medium text-fg">
+                                    {pkg.sessionsConsumed} /{" "}
+                                    {pkg.sessionsIncluded} séances consommées
+                                  </span>
+                                  <span
+                                    className={
+                                      isOverconsumed
+                                        ? "font-bold text-danger"
+                                        : "text-muted"
+                                    }
+                                  >
+                                    {isOverconsumed
+                                      ? `-${Math.abs(remainingSessions)} séance(s)`
+                                      : `${remainingSessions} restante(s)`}
+                                  </span>
+                                </div>
+                                <div className="h-2 w-full overflow-hidden rounded-full bg-line/40">
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-300 ${
+                                      isOverconsumed
+                                        ? "bg-danger"
+                                        : pct >= 100
+                                          ? "bg-muted"
+                                          : "bg-primary"
+                                    }`}
+                                    style={{ width: `${Math.min(100, pct)}%` }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Alerte solde négatif */}
+                              {isOverconsumed && (
+                                <div className="flex items-center gap-2 rounded-lg bg-danger/10 p-2.5 text-xs font-semibold text-danger">
+                                  <AlertCircle
+                                    className="size-4 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    Attention : Solde de séances négatif (-
+                                    {Math.abs(remainingSessions)} séance
+                                    {Math.abs(remainingSessions) > 1
+                                      ? "s"
+                                      : ""}{" "}
+                                    au-delà du forfait)
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+                              {pkg.paymentStatus !== "PAID" &&
+                                permissions.canCreatePayments && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => openRecordPaymentModal(pkg)}
+                                  >
+                                    <Coins aria-hidden="true" />
+                                    Régler
+                                  </Button>
+                                )}
+                              {pkg.sessionsConsumed === 0 ? (
+                                <>
+                                  {permissions.canUpdatePatientPackages && (
+                                    <Tooltip content="Modifier les séances, le prix, la remise ou l’expiration de ce forfait">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          openEditPatientPackage(pkg)
+                                        }
+                                      >
+                                        <Pencil aria-hidden="true" />
+                                        Modifier
+                                      </Button>
+                                    </Tooltip>
+                                  )}
+                                  {permissions.canDeletePatientPackages && (
+                                    <Tooltip content="Supprimer ce forfait non entamé">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="destructive"
+                                        onClick={() =>
+                                          setPendingDeletePatientPackage(pkg)
+                                        }
+                                      >
+                                        <Trash2 aria-hidden="true" />
+                                        Supprimer
+                                      </Button>
+                                    </Tooltip>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  {permissions.canUpdatePatientPackages && (
+                                    <Tooltip content="Ajouter des séances au forfait avec un motif">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          openPackageAdjustment(pkg)
+                                        }
+                                      >
+                                        <SlidersHorizontal aria-hidden="true" />
+                                        Ajuster
+                                      </Button>
+                                    </Tooltip>
+                                  )}
+                                  {permissions.canUpdatePatientPackages && (
+                                    <Tooltip
+                                      content={
+                                        pkg.status === "SUSPENDED"
+                                          ? "Ce forfait est déjà suspendu"
+                                          : "Suspendre ce forfait"
+                                      }
+                                    >
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={pkg.status === "SUSPENDED"}
+                                        onClick={() =>
+                                          setPendingSuspendPatientPackage(pkg)
+                                        }
+                                      >
+                                        <Pause aria-hidden="true" />
+                                        Suspendre
+                                      </Button>
+                                    </Tooltip>
+                                  )}
+                                </>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setSelectedLedgerPackage(pkg)}
+                              >
+                                <Eye aria-hidden="true" />
+                                Voir le détail
+                              </Button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Section 2: Historique des paiements */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Receipt
+                      className="size-5 text-primary"
+                      aria-hidden="true"
+                    />
+                    Historique des paiements ({patientPayments.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {patientPaymentsLoading ? (
+                    <LoadingState />
+                  ) : patientPaymentsError ? (
+                    <ErrorBanner message={patientPaymentsError} />
+                  ) : patientPayments.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line px-5 py-12 text-center">
+                      <Receipt
+                        className="mb-3 size-10 text-muted"
+                        aria-hidden="true"
+                      />
+                      <h3 className="font-semibold text-fg">
+                        Aucun paiement enregistré
+                      </h3>
+                      <p className="mt-1 max-w-md text-sm text-muted">
+                        Les règlements perçus pour ce patient (en espèces,
+                        virement, carte ou chèque) apparaîtront ici.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-lg border border-line">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Montant</TableHead>
+                            <TableHead>Moyen</TableHead>
+                            <TableHead>Forfait concerné</TableHead>
+                            <TableHead>Notes</TableHead>
+                            {permissions.canDeletePayments && (
+                              <TableHead className="w-14 text-right">
+                                Actions
+                              </TableHead>
+                            )}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {patientPayments.map((pm) => (
+                            <TableRow key={pm.id}>
+                              <TableCell className="whitespace-nowrap text-xs text-muted">
+                                {formatDateTime(pm.paidAt)}
+                              </TableCell>
+                              <TableCell className="font-semibold text-fg">
+                                {formatDH(pm.amount)}
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant="secondary">
+                                  {paymentMethods[pm.method] || pm.method}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                {pm.patientPackage?.package?.name ||
+                                  (pm.patientPackage
+                                    ? "Forfait sur mesure"
+                                    : "Hors forfait / Direct")}
+                              </TableCell>
+                              <TableCell className="text-xs text-muted">
+                                {pm.notes || "—"}
+                              </TableCell>
+                              {permissions.canDeletePayments && (
+                                <TableCell className="text-right">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-danger hover:bg-danger/10 hover:text-danger"
+                                    title="Supprimer ce paiement"
+                                    onClick={() => setPendingDeletePayment(pm)}
+                                  >
+                                    <Trash2
+                                      className="size-4"
+                                      aria-hidden="true"
+                                    />
+                                  </Button>
+                                </TableCell>
+                              )}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {(activeTab === "appointments" || activeTab === "sessions") && (
@@ -1586,6 +2438,650 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
           isLoading={isSaving}
           onCancel={() => setPendingDocumentDelete(null)}
           onConfirm={confirmDeleteDocument}
+        />
+      )}
+
+      {sellPackageOpen && (
+        <Modal
+          title="Vendre un forfait au patient"
+          onClose={() => !sellPackageSaving && setSellPackageOpen(false)}
+        >
+          <form onSubmit={submitSellPackage} className="space-y-4">
+            <ErrorBanner message={sellPackageError} />
+            <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Package className="size-4" aria-hidden="true" />
+              </span>
+              <p className="pt-1">
+                Attribuez un forfait de séances au patient. Vous pouvez choisir
+                un modèle du catalogue ou définir un forfait personnalisé.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="sell-pkg-template"
+                className="text-sm font-medium"
+              >
+                Modèle de forfait (optionnel)
+              </label>
+              <select
+                id="sell-pkg-template"
+                className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg md:text-sm"
+                value={sellPackageForm.packageId}
+                onChange={(e) => handleSelectCatalogTemplate(e.target.value)}
+              >
+                <option value="">— Forfait personnalisé / sur mesure —</option>
+                {catalogPackages.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name} ({cat.sessionCount} séances —{" "}
+                    {formatDH(cat.price)})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="sell-pkg-sessions" required>
+                  Séances incluses
+                </RequiredLabel>
+                <Input
+                  id="sell-pkg-sessions"
+                  type="number"
+                  min="1"
+                  max="500"
+                  required
+                  value={sellPackageForm.sessionsIncluded}
+                  onChange={(e) =>
+                    setSellPackageForm({
+                      ...sellPackageForm,
+                      sessionsIncluded: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="sell-pkg-price" required>
+                  Prix convenu (DH)
+                </RequiredLabel>
+                <Input
+                  id="sell-pkg-price"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={sellPackageForm.agreedPrice}
+                  onChange={(e) =>
+                    setSellPackageForm({
+                      ...sellPackageForm,
+                      agreedPrice: e.target.value,
+                    })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="sell-pkg-discount"
+                  className="text-sm font-medium"
+                >
+                  Remise accordée (DH, optionnel)
+                </label>
+                <Input
+                  id="sell-pkg-discount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0"
+                  value={sellPackageForm.discountAmount}
+                  onChange={(e) =>
+                    setSellPackageForm({
+                      ...sellPackageForm,
+                      discountAmount: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="sell-pkg-expires"
+                  className="text-sm font-medium"
+                >
+                  Date d’expiration (optionnel)
+                </label>
+                <Input
+                  id="sell-pkg-expires"
+                  type="date"
+                  value={sellPackageForm.expiresAt}
+                  onChange={(e) =>
+                    setSellPackageForm({
+                      ...sellPackageForm,
+                      expiresAt: e.target.value,
+                    })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="sell-pkg-notes" className="text-sm font-medium">
+                Notes / Conditions particulières
+              </label>
+              <textarea
+                id="sell-pkg-notes"
+                rows={2}
+                className="w-full rounded-lg border border-line bg-surface p-3 text-base text-fg md:text-sm"
+                placeholder="Ex. Règlement échelonné en deux versements..."
+                value={sellPackageForm.notes}
+                onChange={(e) =>
+                  setSellPackageForm({
+                    ...sellPackageForm,
+                    notes: e.target.value,
+                  })
+                }
+              />
+            </div>
+
+            {/* Versement initial */}
+            <div className="space-y-3 rounded-lg border border-line bg-surface-soft p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  className="size-4 rounded border-line accent-primary focus:ring-ring"
+                  checked={sellPackageForm.withInitialPayment}
+                  onChange={(e) =>
+                    setSellPackageForm({
+                      ...sellPackageForm,
+                      withInitialPayment: e.target.checked,
+                      initialPaymentAmount: e.target.checked
+                        ? sellPackageForm.agreedPrice
+                        : "",
+                    })
+                  }
+                />
+                <span>Enregistrer un versement initial maintenant</span>
+              </label>
+
+              {sellPackageForm.withInitialPayment && (
+                <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <RequiredLabel htmlFor="sell-init-amount" required>
+                      Montant versé (DH)
+                    </RequiredLabel>
+                    <Input
+                      id="sell-init-amount"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      required
+                      value={sellPackageForm.initialPaymentAmount}
+                      onChange={(e) =>
+                        setSellPackageForm({
+                          ...sellPackageForm,
+                          initialPaymentAmount: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <RequiredLabel htmlFor="sell-init-method" required>
+                      Moyen de règlement
+                    </RequiredLabel>
+                    <select
+                      id="sell-init-method"
+                      className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg md:text-sm"
+                      value={sellPackageForm.initialPaymentMethod}
+                      onChange={(e) =>
+                        setSellPackageForm({
+                          ...sellPackageForm,
+                          initialPaymentMethod: e.target.value,
+                        })
+                      }
+                    >
+                      {Object.entries(paymentMethods).map(([val, label]) => (
+                        <option key={val} value={val}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-line pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sellPackageSaving}
+                onClick={() => setSellPackageOpen(false)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={sellPackageSaving}>
+                {sellPackageSaving ? (
+                  <>
+                    <LoaderCircle className="animate-spin" aria-hidden="true" />
+                    Enregistrement…
+                  </>
+                ) : (
+                  "Valider la vente"
+                )}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {editingPatientPackage && (
+        <Modal
+          title="Modifier le forfait"
+          onClose={() =>
+            !patientPackageEditSaving && setEditingPatientPackage(null)
+          }
+        >
+          <form onSubmit={submitPatientPackageEdit} className="space-y-4">
+            <ErrorBanner message={patientPackageEditError} />
+            <div className="flex items-start gap-3 rounded-lg bg-info/10 p-3 text-sm text-info">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <p>
+                Ce forfait n’a pas encore été entamé. Vous pouvez modifier ses
+                séances, son prix, sa remise et sa date d’expiration.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="patient-package-edit-sessions" required>
+                  Séances incluses
+                </RequiredLabel>
+                <Input
+                  id="patient-package-edit-sessions"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  required
+                  value={patientPackageEditForm.sessionsIncluded}
+                  onChange={(event) =>
+                    setPatientPackageEditForm((current) => ({
+                      ...current,
+                      sessionsIncluded: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="patient-package-edit-price" required>
+                  Prix convenu (DH)
+                </RequiredLabel>
+                <Input
+                  id="patient-package-edit-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  value={patientPackageEditForm.agreedPrice}
+                  onChange={(event) =>
+                    setPatientPackageEditForm((current) => ({
+                      ...current,
+                      agreedPrice: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="patient-package-edit-discount"
+                  className="text-sm font-medium"
+                >
+                  Remise (DH)
+                </label>
+                <Input
+                  id="patient-package-edit-discount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={patientPackageEditForm.discountAmount}
+                  onChange={(event) =>
+                    setPatientPackageEditForm((current) => ({
+                      ...current,
+                      discountAmount: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="patient-package-edit-expires"
+                  className="text-sm font-medium"
+                >
+                  Date d’expiration
+                </label>
+                <Input
+                  id="patient-package-edit-expires"
+                  type="date"
+                  value={patientPackageEditForm.expiresAt}
+                  onChange={(event) =>
+                    setPatientPackageEditForm((current) => ({
+                      ...current,
+                      expiresAt: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-line pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={patientPackageEditSaving}
+                onClick={() => setEditingPatientPackage(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={patientPackageEditSaving}>
+                {patientPackageEditSaving && (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                )}
+                Enregistrer
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {adjustingPatientPackage && (
+        <Modal
+          title="Ajuster le forfait"
+          onClose={() =>
+            !packageAdjustmentSaving && setAdjustingPatientPackage(null)
+          }
+        >
+          <form onSubmit={submitPackageAdjustment} className="space-y-4">
+            <ErrorBanner message={packageAdjustmentError} />
+            <div className="flex items-start gap-3 rounded-lg bg-info/10 p-3 text-sm text-info">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <p>
+                Les séances ajoutées seront consignées dans le journal du
+                forfait avec la raison indiquée.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="package-adjustment-count" required>
+                Nombre de séances à ajouter
+              </RequiredLabel>
+              <Input
+                id="package-adjustment-count"
+                type="number"
+                min="1"
+                max="1000"
+                required
+                value={packageAdjustmentForm.sessionsToAdd}
+                onChange={(event) =>
+                  setPackageAdjustmentForm((current) => ({
+                    ...current,
+                    sessionsToAdd: event.target.value,
+                  }))
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="package-adjustment-reason" required>
+                Raison
+              </RequiredLabel>
+              <textarea
+                id="package-adjustment-reason"
+                rows={3}
+                required
+                maxLength={5000}
+                className="w-full rounded-lg border border-line bg-surface p-3 text-base text-fg md:text-sm"
+                placeholder="Ex. Séance offerte pour absence"
+                value={packageAdjustmentForm.notes}
+                onChange={(event) =>
+                  setPackageAdjustmentForm((current) => ({
+                    ...current,
+                    notes: event.target.value,
+                  }))
+                }
+              />
+            </div>
+            <div className="flex justify-end gap-2 border-t border-line pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={packageAdjustmentSaving}
+                onClick={() => setAdjustingPatientPackage(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={packageAdjustmentSaving}>
+                {packageAdjustmentSaving ? (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Plus aria-hidden="true" />
+                )}
+                Ajouter les séances
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {recordPaymentOpen && (
+        <Modal
+          title="Enregistrer un paiement"
+          onClose={() => !recordPaymentSaving && setRecordPaymentOpen(false)}
+        >
+          <form onSubmit={submitRecordPayment} className="space-y-4">
+            <ErrorBanner message={recordPaymentError} />
+            <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <CreditCard className="size-4" aria-hidden="true" />
+              </span>
+              <p className="pt-1">
+                Enregistrez un versement perçu pour ce patient. Vous pouvez
+                l’imputer à un forfait ou l’enregistrer hors forfait.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="pay-package" className="text-sm font-medium">
+                Forfait concerné
+              </label>
+              <select
+                id="pay-package"
+                className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg md:text-sm"
+                value={recordPaymentForm.patientPackageId}
+                onChange={(e) =>
+                  setRecordPaymentForm((current) => {
+                    const selectedPackage = patientPackages.find(
+                      (pkg) => pkg.id === e.target.value,
+                    );
+                    const remaining = selectedPackage
+                      ? getPackageRemainingBalance(selectedPackage)
+                      : 0;
+
+                    return {
+                      ...current,
+                      patientPackageId: e.target.value,
+                      amount: remaining > 0 ? String(remaining) : "",
+                    };
+                  })
+                }
+              >
+                <option value="">
+                  — Hors forfait / Séance directe / Autre —
+                </option>
+                {patientPackages
+                  .filter((pkg) => pkg.paymentStatus !== "PAID")
+                  .map((pkg) => {
+                    const remaining = getPackageRemainingBalance(pkg);
+                    return (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.package?.name || "Forfait sur mesure"} — Solde dû :{" "}
+                        {formatDH(remaining)} (
+                        {packagePaymentStatuses[pkg.paymentStatus]?.label ||
+                          pkg.paymentStatus}
+                        )
+                      </option>
+                    );
+                  })}
+              </select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="pay-amount" required>
+                  Montant réglé (DH)
+                </RequiredLabel>
+                <Input
+                  id="pay-amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="0.00"
+                  value={recordPaymentForm.amount}
+                  onChange={(e) =>
+                    setRecordPaymentForm({
+                      ...recordPaymentForm,
+                      amount: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="pay-method" required>
+                  Moyen de paiement
+                </RequiredLabel>
+                <select
+                  id="pay-method"
+                  className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg md:text-sm"
+                  value={recordPaymentForm.method}
+                  onChange={(e) =>
+                    setRecordPaymentForm({
+                      ...recordPaymentForm,
+                      method: e.target.value,
+                    })
+                  }
+                >
+                  {Object.entries(paymentMethods).map(([val, label]) => (
+                    <option key={val} value={val}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="pay-date" required>
+                Date du versement
+              </RequiredLabel>
+              <Input
+                id="pay-date"
+                type="date"
+                required
+                value={recordPaymentForm.paidAt}
+                onChange={(e) =>
+                  setRecordPaymentForm({
+                    ...recordPaymentForm,
+                    paidAt: e.target.value,
+                  })
+                }
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="pay-notes" className="text-sm font-medium">
+                Notes / Référence du versement
+              </label>
+              <textarea
+                id="pay-notes"
+                rows={2}
+                className="w-full rounded-lg border border-line bg-surface p-3 text-base text-fg md:text-sm"
+                placeholder="Ex. Chèque n°1234567, Banque Populaire..."
+                value={recordPaymentForm.notes}
+                onChange={(e) =>
+                  setRecordPaymentForm({
+                    ...recordPaymentForm,
+                    notes: e.target.value,
+                  })
+                }
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-line pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={recordPaymentSaving}
+                onClick={() => setRecordPaymentOpen(false)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={recordPaymentSaving}>
+                {recordPaymentSaving ? (
+                  <>
+                    <LoaderCircle className="animate-spin" aria-hidden="true" />
+                    Enregistrement…
+                  </>
+                ) : (
+                  "Valider le versement"
+                )}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {selectedLedgerPackage && (
+        <PackageLedgerModal
+          patientPackage={selectedLedgerPackage}
+          onClose={() => setSelectedLedgerPackage(null)}
+        />
+      )}
+
+      {pendingDeletePatientPackage && (
+        <ConfirmDialog
+          title="Supprimer le forfait"
+          description={`Voulez-vous supprimer le forfait « ${pendingDeletePatientPackage.package?.name || "Forfait sur mesure"} » ? Le forfait et son historique ne seront plus visibles dans le dossier.`}
+          confirmLabel="Supprimer"
+          variant="destructive"
+          isLoading={patientPackageActionSaving}
+          onCancel={() =>
+            !patientPackageActionSaving && setPendingDeletePatientPackage(null)
+          }
+          onConfirm={confirmDeletePatientPackage}
+        />
+      )}
+
+      {pendingSuspendPatientPackage && (
+        <ConfirmDialog
+          title="Suspendre le forfait"
+          description={`Voulez-vous suspendre le forfait « ${pendingSuspendPatientPackage.package?.name || "Forfait sur mesure"} » ?`}
+          confirmLabel="Suspendre"
+          variant="default"
+          isLoading={patientPackageActionSaving}
+          onCancel={() =>
+            !patientPackageActionSaving &&
+            setPendingSuspendPatientPackage(null)
+          }
+          onConfirm={confirmSuspendPatientPackage}
+        />
+      )}
+
+      {pendingDeletePayment && (
+        <ConfirmDialog
+          title="Supprimer le paiement"
+          description={`Voulez-vous supprimer ce paiement de ${formatDH(pendingDeletePayment.amount)} effectué le ${formatDate(pendingDeletePayment.paidAt)} ?`}
+          confirmLabel="Supprimer"
+          variant="destructive"
+          isLoading={deletingPayment}
+          onCancel={() => !deletingPayment && setPendingDeletePayment(null)}
+          onConfirm={confirmDeletePayment}
         />
       )}
     </section>

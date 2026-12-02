@@ -27,6 +27,7 @@ export const GET = clinicRoute(
       include: {
         patient: { include: { guardian: true } },
         appointment: { select: { id: true, startAt: true, endAt: true, type: true, status: true } },
+        patientPackage: { select: { id: true, package: { select: { name: true } } } },
       },
     });
     const sessionNotes = canViewSessionNotes
@@ -43,6 +44,7 @@ export const GET = clinicRoute(
 const updateSchema = z.object({
   notes: z.string().trim().max(5000).nullable().optional(),
   billable: z.boolean().optional(),
+  patientPackageId: z.string().trim().min(1).nullable().optional(),
   kind: z.enum(["ASSESSMENT", "THERAPY", "CONSULTATION", "OTHER"]).optional(),
   status: z.never().optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, {
@@ -60,9 +62,14 @@ export const PATCH = clinicRoute(
       data: {
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
         ...(input.billable !== undefined ? { billable: input.billable } : {}),
+        ...(input.patientPackageId !== undefined ? { patientPackageId: input.patientPackageId } : {}),
         ...(input.kind ? { kind: input.kind } : {}),
       },
-      include: { patient: { include: { guardian: true } }, appointment: true },
+      include: {
+        patient: { include: { guardian: true } },
+        appointment: true,
+        patientPackage: { select: { id: true, package: { select: { name: true } } } },
+      },
     });
     return Response.json({ session });
   },

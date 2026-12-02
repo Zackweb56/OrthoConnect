@@ -44,9 +44,13 @@ export function ProShell({ nav, title, user, clinicId, children, permissions = [
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("");
-  const visibleNav = nav.filter(
-    (item) => !item.permission || permissions.includes(item.permission),
-  );
+  const visibleNav = nav.filter((item) => {
+    if (!item.permission) return true;
+    if (Array.isArray(item.permission)) {
+      return item.permission.some((p) => permissions.includes(p));
+    }
+    return permissions.includes(item.permission);
+  });
   const clinicSlug = pathname.split("/").filter(Boolean)[0];
   const isClinicAdmin = user?.role === "clinic_admin";
 

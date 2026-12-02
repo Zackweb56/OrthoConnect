@@ -19,6 +19,12 @@ export const cabinetNav = [
     icon: "CalendarDays",
     permission: "appointments.view",
   },
+  {
+    label: "Facturation",
+    href: "/billing",
+    icon: "Receipt",
+    permission: ["packages.view", "patient_packages.view", "payments.view"],
+  },
   // { label: "Appointments", href: "/appointments", icon: "CalendarDays" },
   // { label: "Sessions", href: "/sessions", icon: "Clock3" },
   // { label: "Clinical Records", href: "/clinical-records", icon: "FolderHeart" },

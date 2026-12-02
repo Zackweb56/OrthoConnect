@@ -96,6 +96,18 @@ const permissions = [
   { name: "therapy_plans.update", group: "Therapy plans" },
   { name: "therapy_plans.delete", group: "Therapy plans" },
   { name: "therapy_goals.manage", group: "Therapy plans" },
+  { name: "packages.view", group: "Packages" },
+  { name: "packages.create", group: "Packages" },
+  { name: "packages.update", group: "Packages" },
+  { name: "packages.delete", group: "Packages" },
+  { name: "patient_packages.view", group: "Patient packages" },
+  { name: "patient_packages.create", group: "Patient packages" },
+  { name: "patient_packages.update", group: "Patient packages" },
+  { name: "patient_packages.delete", group: "Patient packages" },
+  { name: "patient_packages.consume", group: "Patient packages" },
+  { name: "payments.view", group: "Payments" },
+  { name: "payments.create", group: "Payments" },
+  { name: "payments.delete", group: "Payments" },
 ];
 
 async function seedClinicRolesAndPermissions() {

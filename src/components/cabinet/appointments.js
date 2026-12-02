@@ -24,18 +24,23 @@ import {
   UserX,
   X,
   XCircle,
+  Coins,
+  CreditCard,
+  Package,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
+import { RequiredLabel } from "@/components/shared/form-fields";
 import {
   ConfirmDialog,
   ErrorBanner,
   LoadingState,
   Modal,
   apiRequest,
+  formatDate,
   formatDateTime,
   notifyToast,
 } from "@/components/owner/shared";
@@ -606,13 +611,10 @@ export function AppointmentsAgenda({
   async function callWaitingEntry(entry) {
     setPendingAction({ kind: "call", id: entry.id });
     try {
-      await apiRequest(
-        `${base}/waiting-list/${entry.id}/call`,
-        {
-          method: "POST",
-          body: JSON.stringify({ kind: "CONSULTATION", billable: true }),
-        },
-      );
+      await apiRequest(`${base}/waiting-list/${entry.id}/call`, {
+        method: "POST",
+        body: JSON.stringify({ kind: "CONSULTATION", billable: true }),
+      });
       notifyToast("Le patient a été appelé.");
       reload();
     } catch (requestError) {
@@ -2440,6 +2442,21 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
   const [error, setError] = useState("");
   const [noteDialog, setNoteDialog] = useState(null);
   const [completing, setCompleting] = useState(false);
+
+  const [deductModalOpen, setDeductModalOpen] = useState(false);
+  const [patientPackages, setPatientPackages] = useState([]);
+  const [loadingPackages, setLoadingPackages] = useState(false);
+  const [packageLookupError, setPackageLookupError] = useState("");
+  const [selectedPackageId, setSelectedPackageId] = useState("");
+  const [deducting, setDeducting] = useState(false);
+  const [deductError, setDeductError] = useState("");
+
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState("200");
+  const [paymentNotes, setPaymentNotes] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+
   useEffect(() => {
     let active = true;
     apiRequest(`${base}/sessions/${sessionId}`)
@@ -2451,10 +2468,46 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
       active = false;
     };
   }, [base, sessionId]);
+
+  useEffect(() => {
+    if (!session?.patientId) return;
+
+    let active = true;
+    setLoadingPackages(true);
+    setPackageLookupError("");
+    setPatientPackages([]);
+
+    apiRequest(
+      `${base}/billing/patient-packages?patientId=${encodeURIComponent(session.patientId)}`,
+    )
+      .then(({ patientPackages: loaded }) => {
+        if (!active) return;
+        const usablePackages = (loaded || []).filter(
+          (pkg) =>
+            pkg.status === "ACTIVE" &&
+            Number(pkg.sessionsConsumed) < Number(pkg.sessionsIncluded),
+        );
+        setPatientPackages(usablePackages);
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setPatientPackages([]);
+        setPackageLookupError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoadingPackages(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [base, session?.patientId]);
+
   async function reload() {
     const { session } = await apiRequest(`${base}/sessions/${sessionId}`);
     setSession(session);
   }
+
   async function complete() {
     setCompleting(true);
     try {
@@ -2467,6 +2520,103 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
       notifyToast(e.message, "error");
     } finally {
       setCompleting(false);
+    }
+  }
+
+  async function openDeductModal() {
+    setDeductError("");
+    setPackageLookupError("");
+    setDeductModalOpen(true);
+    setLoadingPackages(true);
+    try {
+      const { patientPackages: loaded } = await apiRequest(
+        `${base}/billing/patient-packages?patientId=${encodeURIComponent(session.patientId)}`,
+      );
+      const activePkgs = (loaded || []).filter(
+        (pkg) =>
+          pkg.status === "ACTIVE" &&
+          Number(pkg.sessionsConsumed) < Number(pkg.sessionsIncluded),
+      );
+      setPatientPackages(activePkgs);
+      setPackageLookupError("");
+      if (activePkgs.length > 0) {
+        setSelectedPackageId(activePkgs[0].id);
+      } else {
+        setSelectedPackageId("");
+      }
+    } catch (e) {
+      setPatientPackages([]);
+      setPackageLookupError(e.message);
+      setDeductError(e.message);
+    } finally {
+      setLoadingPackages(false);
+    }
+  }
+
+  async function submitDeduct(e) {
+    e.preventDefault();
+    if (!selectedPackageId) return;
+    setDeducting(true);
+    setDeductError("");
+    try {
+      await apiRequest(
+        `${base}/billing/patient-packages/${selectedPackageId}/transactions`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            type: "CONSUMPTION",
+            deltaSessions: -1,
+            sessionId: session.id,
+            notes: `Déduction pour la séance du ${formatDate(session.startedAt)}`,
+          }),
+        },
+      );
+      notifyToast("Séance déduite du forfait avec succès.");
+      setDeductModalOpen(false);
+      await reload();
+    } catch (e) {
+      setDeductError(e.message);
+    } finally {
+      setDeducting(false);
+    }
+  }
+
+  function openDirectPaymentModal() {
+    setPaymentAmount("200");
+    setPaymentNotes(
+      `Règlement pour la séance du ${formatDate(session.startedAt)}`,
+    );
+    setPaymentError("");
+    setPaymentModalOpen(true);
+  }
+
+  async function submitDirectPayment(e) {
+    e.preventDefault();
+    setPaying(true);
+    setPaymentError("");
+    try {
+      await apiRequest(`${base}/billing/payments`, {
+        method: "POST",
+        body: JSON.stringify({
+          patientId: session.patientId,
+          amount: Number(paymentAmount),
+          method: "CASH",
+          notes: paymentNotes || null,
+        }),
+      });
+      await apiRequest(`${base}/sessions/${session.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          billable: false,
+        }),
+      });
+      notifyToast("Paiement en espèces enregistré avec succès.");
+      setPaymentModalOpen(false);
+      await reload();
+    } catch (e) {
+      setPaymentError(e.message);
+    } finally {
+      setPaying(false);
     }
   }
   if (!session && !error)
@@ -2547,7 +2697,23 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
                   : "Calculée à la fin"}
               </DetailItem>
               <DetailItem label="Facturation">
-                {session.billable ? "Facturable" : "Non facturable"}
+                {session.patientPackage ? (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="success">Déduite du forfait</Badge>
+                    <span className="text-xs text-muted">
+                      (
+                      {session.patientPackage.package?.name ||
+                        "Forfait sur mesure"}
+                      )
+                    </span>
+                  </span>
+                ) : session.billable ? (
+                  <Badge variant="warning">
+                    Facturable (non déduite / non réglée)
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary">Non facturable</Badge>
+                )}
               </DetailItem>
               {session.appointment && (
                 <DetailItem label="Rendez-vous associé">
@@ -2633,11 +2799,79 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
               </div>
             )}
           </section>
+          {/* Facturation section */}
+          {session.status === "COMPLETED" &&
+            session.billable &&
+            !session.patientPackageId &&
+            (permissions.canConsumePatientPackages ||
+              permissions.canCreatePayments) && (
+              <section className="space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-4">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <Coins className="size-4 text-warning" aria-hidden="true" />
+                  Encaissement de la séance
+                </h3>
+                <p className="text-xs text-muted">
+                  Cette séance est terminée mais n&apos;a pas encore été
+                  facturée. Choisissez comment l&apos;encaisser.
+                </p>
+                <div className="flex flex-col items-start gap-2 pt-1">
+                  {loadingPackages ? (
+                    <p className="pt-1 text-xs text-muted">
+                      Vérification des forfaits du patient…
+                    </p>
+                  ) : packageLookupError ? (
+                    <p className="pt-1 text-xs text-danger">
+                      Impossible de vérifier les forfaits du patient.
+                    </p>
+                  ) : patientPackages.length > 0 ? (
+                    <>
+                      {permissions.canConsumePatientPackages && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={openDeductModal}
+                          title="Déduire cette séance du forfait actif du patient"
+                        >
+                          <Package aria-hidden="true" />
+                          Déduire d&apos;un forfait
+                        </Button>
+                      )}
+                      <p className="mt-2 text-xs text-muted">
+                        Ce patient a un forfait actif.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      {permissions.canCreatePayments && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={openDirectPaymentModal}
+                          title="Encaisser directement en espèces sans forfait"
+                        >
+                          <CreditCard aria-hidden="true" />
+                          Encaisser en espèces
+                        </Button>
+                      )}
+                      <p className="mt-2 text-xs text-muted">
+                        Ce patient n&apos;a pas de forfait actif.
+                      </p>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
+
           <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-4">
             {session.status === "IN_PROGRESS" &&
             permissions.canCompleteSessions ? (
               <Button type="button" disabled={completing} onClick={complete}>
-                {completing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+                {completing ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Check aria-hidden="true" />
+                )}
                 {completing ? "Terminaison…" : "Terminer la séance"}
               </Button>
             ) : session.status === "COMPLETED" ? (
@@ -2653,6 +2887,167 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
           </div>
         </div>
       </Modal>
+
+      {/* Modal: Déduire d'un forfait */}
+      {deductModalOpen && (
+        <Modal
+          title="Déduire la séance d'un forfait"
+          onClose={() => !deducting && setDeductModalOpen(false)}
+        >
+          <form onSubmit={submitDeduct} className="space-y-4">
+            <ErrorBanner message={deductError} />
+            <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Package className="size-4" aria-hidden="true" />
+              </span>
+              <p className="pt-1">
+                Sélectionnez le forfait actif à déduire d&apos;une séance. Le
+                solde du forfait sera mis à jour.
+              </p>
+            </div>
+
+            {loadingPackages ? (
+              <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                Chargement des forfaits…
+              </div>
+            ) : patientPackages.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-line p-6 text-center">
+                <Package
+                  className="mx-auto mb-2 size-8 text-muted"
+                  aria-hidden="true"
+                />
+                <p className="text-sm font-medium text-fg">
+                  Aucun forfait actif
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Ce patient ne possède aucun forfait actif. Utilisez le bouton
+                  &ldquo;Encaisser en espèces&rdquo; à la place.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <RequiredLabel htmlFor="deduct-pkg" required>
+                  Forfait à débiter
+                </RequiredLabel>
+                <select
+                  id="deduct-pkg"
+                  className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg md:text-sm"
+                  value={selectedPackageId}
+                  onChange={(e) => setSelectedPackageId(e.target.value)}
+                >
+                  {patientPackages.map((pkg) => {
+                    const remaining =
+                      pkg.sessionsIncluded - pkg.sessionsConsumed;
+                    return (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.package?.name || "Forfait sur mesure"} —{" "}
+                        {remaining} séance{remaining !== 1 ? "s" : ""} restante
+                        {remaining !== 1 ? "s" : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-line pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={deducting}
+                onClick={() => setDeductModalOpen(false)}
+              >
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                disabled={deducting || loadingPackages || !selectedPackageId}
+              >
+                {deducting ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    Enregistrement…
+                  </>
+                ) : (
+                  "Déduire la séance"
+                )}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Modal: Encaisser en espèces */}
+      {paymentModalOpen && (
+        <Modal
+          title="Encaissement direct (hors forfait)"
+          onClose={() => !paying && setPaymentModalOpen(false)}
+        >
+          <form onSubmit={submitDirectPayment} className="space-y-4">
+            <ErrorBanner message={paymentError} />
+            <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <CreditCard className="size-4" aria-hidden="true" />
+              </span>
+              <p className="pt-1">
+                Enregistrez un règlement direct pour cette séance. La séance
+                sera marquée comme non facturable.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="pay-direct-amount" required>
+                Montant encaissé (DH)
+              </RequiredLabel>
+              <Input
+                id="pay-direct-amount"
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                value={paymentAmount}
+                onChange={(e) => setPaymentAmount(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="pay-direct-notes" className="text-sm font-medium">
+                Notes / Référence
+              </label>
+              <textarea
+                id="pay-direct-notes"
+                rows={2}
+                className="w-full rounded-lg border border-line bg-surface p-3 text-base text-fg md:text-sm"
+                value={paymentNotes}
+                onChange={(e) => setPaymentNotes(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-line pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={paying}
+                onClick={() => setPaymentModalOpen(false)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={paying}>
+                {paying ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    Enregistrement…
+                  </>
+                ) : (
+                  "Encaisser"
+                )}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
       {noteDialog && (
         <SessionNoteDialog
           dialog={noteDialog}
@@ -2759,7 +3154,11 @@ function SessionNoteDialog({
         </label>
         <div className="flex justify-end">
           <Button type="submit" disabled={saving}>
-            {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+            {saving ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Check aria-hidden="true" />
+            )}
             {saving ? "Enregistrement…" : "Enregistrer"}
           </Button>
         </div>
