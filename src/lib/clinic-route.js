@@ -32,7 +32,7 @@ export function clinicRoute(permissionName, handler) {
       }
       if (
         permissionName &&
-        !(await hasPermission(session, permissionName, prisma))
+        !(await hasPermission(session, permissionName, prisma, clinic.id))
       ) {
         throw new ApiError("Vous n’avez pas la permission requise.", 403);
       }

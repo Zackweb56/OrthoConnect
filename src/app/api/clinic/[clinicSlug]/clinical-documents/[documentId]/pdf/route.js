@@ -14,7 +14,10 @@ export const GET = clinicRoute("clinical_documents.view", async (_request, { par
   const version = document.versions[0];
   if (!version) throw new ApiError("Aucune version du compte rendu.", 404);
   const pdf = await renderToBuffer(
-    AssessmentReportPdf({ data: version.contentJson }),
+    AssessmentReportPdf({
+      data: version.contentJson,
+      generatedAt: new Date(),
+    }),
   );
   return new Response(pdf, {
     status: 200,

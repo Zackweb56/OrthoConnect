@@ -1,6 +1,6 @@
-async function findMembership(session, db) {
+async function findMembership(session, db, targetClinicId) {
   const userId = session?.user?.id;
-  const clinicId = session?.user?.clinicId;
+  const clinicId = targetClinicId ?? session?.user?.clinicId;
   if (!userId || !clinicId) return null;
 
   return db.clinicUser.findFirst({
@@ -39,11 +39,12 @@ export async function hasPermission(
   session,
   permissionName,
   db,
+  targetClinicId,
 ) {
   if (session?.user?.isPlatformOwner === true) return true;
 
-  const clinicId = session?.user?.clinicId;
-  const membership = await findMembership(session, db);
+  const clinicId = targetClinicId ?? session?.user?.clinicId;
+  const membership = await findMembership(session, db, clinicId);
   if (!clinicId || !membership) return false;
 
   const role = await findClinicRoleByName(clinicId, membership.role, db);

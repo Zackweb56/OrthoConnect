@@ -41,7 +41,7 @@ export function OwnerPayments() {
   });
   const [pendingAction, setPendingAction] = useState(null);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedRequestKey, setLoadedRequestKey] = useState(null);
   const [isLoadingClinics, setIsLoadingClinics] = useState(false);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -57,9 +57,18 @@ export function OwnerPayments() {
     return apiRequest(`/api/owner/payments?${params}`);
   }, [page, search, sortBy, sortDirection, status]);
 
+  const requestKey = JSON.stringify([
+    page,
+    search,
+    status,
+    sortBy,
+    sortDirection,
+    refresh,
+  ]);
+  const isLoading = loadedRequestKey !== requestKey;
+
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
     loadPayments()
       .then((data) => {
         if (!cancelled) setResult(data);
@@ -68,12 +77,12 @@ export function OwnerPayments() {
         if (!cancelled) setError(requestError.message);
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setLoadedRequestKey(requestKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [loadPayments, refresh]);
+  }, [loadPayments, refresh, requestKey]);
 
   async function openCreateInvoice() {
     setError("");

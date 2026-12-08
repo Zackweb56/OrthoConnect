@@ -37,6 +37,8 @@ export default async function TherapyPlanPage({ params }) {
         canDeletePlan: grants.includes("therapy_plans.delete"),
         canManageGoals: grants.includes("therapy_goals.manage"),
         canViewAssessments: grants.includes("assessments.view"),
+        canViewActivities: grants.includes("activities.view"),
+        canAssignActivities: grants.includes("activities.assign"),
       }}
     />
   );

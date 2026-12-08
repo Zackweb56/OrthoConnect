@@ -20,6 +20,12 @@ export const cabinetNav = [
     permission: "appointments.view",
   },
   {
+    label: "Bibliothèque",
+    href: "/library",
+    icon: "FolderHeart",
+    permission: "activities.view",
+  },
+  {
     label: "Facturation",
     href: "/billing",
     icon: "Receipt",

@@ -108,6 +108,10 @@ const permissions = [
   { name: "payments.view", group: "Payments" },
   { name: "payments.create", group: "Payments" },
   { name: "payments.delete", group: "Payments" },
+  { name: "activities.view", group: "Activities" },
+  { name: "activities.assign", group: "Activities" },
+  { name: "activity_attempts.view", group: "Activities" },
+  { name: "activity_attempts.create", group: "Activities" },
 ];
 
 async function seedClinicRolesAndPermissions() {

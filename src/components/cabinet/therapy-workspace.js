@@ -46,6 +46,7 @@ import {
   formatDateTime,
   notifyToast,
 } from "@/components/owner/shared";
+import { flattenActivities, findActivity } from "@/lib/activities-library";
 
 const planStatuses = {
   DRAFT: {
@@ -156,6 +157,14 @@ export function TherapyWorkspace({
   const [expandedRevision, setExpandedRevision] = useState(null);
   const [statusModal, setStatusModal] = useState(false);
   const [statusForm, setStatusForm] = useState({ status: "", changeReason: "" });
+  const [goalAssignments, setGoalAssignments] = useState([]);
+  const [goalAssignmentModal, setGoalAssignmentModal] = useState(null);
+  const [goalAssignmentForm, setGoalAssignmentForm] = useState({
+    activityKey: "",
+    repetitions: "",
+    dueDate: "",
+    specificNotes: "",
+  });
 
   useEffect(() => {
     let active = true;
@@ -193,6 +202,21 @@ export function TherapyWorkspace({
       active = false;
     };
   }, [base, patientId, permissions.canManageGoals, permissions.canViewAssessments, planBase, refresh]);
+
+  useEffect(() => {
+    if (!permissions.canViewActivities) return undefined;
+    let active = true;
+    apiRequest(`${base}/activities/assignments?patientId=${encodeURIComponent(patientId)}`)
+      .then(({ assignments }) => {
+        if (active) setGoalAssignments(assignments);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [base, patientId, permissions.canViewActivities, refresh]);
 
   const skillOptions = useMemo(
     () =>
@@ -342,6 +366,36 @@ export function TherapyWorkspace({
     } catch (requestError) {
       setError(requestError.message);
       setFieldErrors(requestError.details ?? {});
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function saveGoalActivity(event) {
+    event.preventDefault();
+    if (!goalAssignmentModal || !goalAssignmentForm.activityKey) return;
+    const activity = findActivity(goalAssignmentForm.activityKey);
+    setIsSaving(true);
+    try {
+      await apiRequest(`${base}/activities/assignments`, {
+        method: "POST",
+        body: JSON.stringify({
+          patientId,
+          activityKey: goalAssignmentForm.activityKey,
+          therapyGoalId: goalAssignmentModal.id,
+          repetitions:
+            activity?.assignmentConfig?.askRepetitions && goalAssignmentForm.repetitions
+              ? Number(goalAssignmentForm.repetitions)
+              : null,
+          dueDate: goalAssignmentForm.dueDate || null,
+          specificNotes: goalAssignmentForm.specificNotes || null,
+        }),
+      });
+      setGoalAssignmentModal(null);
+      setRefresh((value) => value + 1);
+      notifyToast("Activité assignée à l’objectif.");
+    } catch (requestError) {
+      setError(requestError.message);
     } finally {
       setIsSaving(false);
     }
@@ -595,6 +649,33 @@ export function TherapyWorkspace({
                               )}
                             </div>
                           </div>
+                          {permissions.canViewActivities && (
+                            <div className="sm:col-span-2 rounded-lg bg-surface-soft p-3">
+                              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="space-y-1">
+                                  <p className="text-sm font-medium">Activités assignées</p>
+                                  {goalAssignments.filter((assignment) => assignment.therapyGoalId === goal.id).length ? (
+                                    <div className="flex flex-wrap gap-2">
+                                      {goalAssignments.filter((assignment) => assignment.therapyGoalId === goal.id).map((assignment) => (
+                                        <Badge key={assignment.id} variant="outline">{findActivity(assignment.activityKey)?.title_fr ?? assignment.activityKey}</Badge>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-muted">Aucune activité liée à cet objectif.</p>
+                                  )}
+                                </div>
+                                {permissions.canAssignActivities && (
+                                  <Button type="button" size="sm" onClick={() => {
+                                    setGoalAssignmentModal(goal);
+                                    setGoalAssignmentForm({ activityKey: "", repetitions: "", dueDate: "", specificNotes: "" });
+                                  }}>
+                                    <Plus aria-hidden="true" />
+                                    Assigner une activité
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          )}
                           {permissions.canManageGoals && (
                             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                               <Button
@@ -783,6 +864,50 @@ export function TherapyWorkspace({
               <Button type="submit" disabled={isSaving}>
                 {isSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
                 {isSaving ? "Mise à jour…" : "Mettre à jour le statut"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {goalAssignmentModal && (
+        <Modal
+          title="Assigner une activité"
+          onClose={() => !isSaving && setGoalAssignmentModal(null)}
+        >
+          <form onSubmit={saveGoalActivity} className="space-y-4">
+            <ModalIntro Icon={Target} text={`Activité liée à l’objectif « ${goalAssignmentModal.title} ».`} />
+            <FormField id="goal-assignment-activity" label="Activité" required>
+              <SearchableSelect
+                id="goal-assignment-activity"
+                label="Activité"
+                options={flattenActivities().map((activity) => ({
+                  value: activity.id,
+                  label: activity.title_fr,
+                  group: `${activity.domainLabel} — ${activity.skillLabel}`,
+                }))}
+                value={goalAssignmentForm.activityKey}
+                onChange={(activityKey) => setGoalAssignmentForm((current) => ({ ...current, activityKey }))}
+                placeholder="Rechercher une activité…"
+                emptyOptionLabel="Sélectionner une activité"
+              />
+            </FormField>
+            {findActivity(goalAssignmentForm.activityKey)?.assignmentConfig?.askRepetitions && (
+              <FormField id="goal-assignment-repetitions" label="Répétitions" Icon={RefreshCw}>
+                <Input id="goal-assignment-repetitions" type="number" min="1" value={goalAssignmentForm.repetitions} onChange={(event) => setGoalAssignmentForm((current) => ({ ...current, repetitions: event.target.value }))} />
+              </FormField>
+            )}
+            <FormField id="goal-assignment-due-date" label="Date d’échéance" Icon={CalendarDays}>
+              <Input id="goal-assignment-due-date" type="date" value={goalAssignmentForm.dueDate} onChange={(event) => setGoalAssignmentForm((current) => ({ ...current, dueDate: event.target.value }))} />
+            </FormField>
+            <FormField id="goal-assignment-notes" label="Notes spécifiques" Icon={AlignLeft}>
+              <textarea id="goal-assignment-notes" className={textareaClass} rows={4} value={goalAssignmentForm.specificNotes} onChange={(event) => setGoalAssignmentForm((current) => ({ ...current, specificNotes: event.target.value }))} />
+            </FormField>
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <Button type="button" variant="outline" disabled={isSaving} onClick={() => setGoalAssignmentModal(null)}>Annuler</Button>
+              <Button type="submit" disabled={isSaving || !goalAssignmentForm.activityKey}>
+                {isSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                Assigner
               </Button>
             </div>
           </form>

@@ -65,7 +65,7 @@ export function OwnerClinicDetails({ slug }) {
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedRequestKey, setLoadedRequestKey] = useState(null);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
 
@@ -82,9 +82,18 @@ export function OwnerClinicDetails({ slug }) {
     );
   }, [page, paymentStatus, search, slug, sortBy, sortDirection]);
 
+  const requestKey = JSON.stringify([
+    page,
+    search,
+    paymentStatus,
+    sortBy,
+    sortDirection,
+    refresh,
+  ]);
+  const isLoading = loadedRequestKey !== requestKey;
+
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
     loadClinic()
       .then((result) => {
         if (cancelled) return;
@@ -98,12 +107,12 @@ export function OwnerClinicDetails({ slug }) {
         if (!cancelled) setError(requestError.message);
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setLoadedRequestKey(requestKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [loadClinic, refresh]);
+  }, [loadClinic, refresh, requestKey]);
 
   async function assignPlan(event) {
     event.preventDefault();
@@ -347,7 +356,7 @@ export function OwnerClinicDetails({ slug }) {
                 {/* Modern Unified Date Range & Duration Pill */}
                 <div className="rounded-lg bg-surface-muted/50 p-3 border border-line/60 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span className="text-muted font-medium">Validité de l'abonnement</span>
+                    <span className="text-muted font-medium">Validité de l&apos;abonnement</span>
                     <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
                       {formatSubscriptionDuration(subscription.createdAt, subscription.endsAt)}
                     </span>

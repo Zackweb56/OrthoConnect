@@ -2445,7 +2445,9 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
 
   const [deductModalOpen, setDeductModalOpen] = useState(false);
   const [patientPackages, setPatientPackages] = useState([]);
-  const [loadingPackages, setLoadingPackages] = useState(false);
+  const [manualPackageLoading, setManualPackageLoading] = useState(false);
+  const [loadedPackagesForPatientId, setLoadedPackagesForPatientId] =
+    useState(null);
   const [packageLookupError, setPackageLookupError] = useState("");
   const [selectedPackageId, setSelectedPackageId] = useState("");
   const [deducting, setDeducting] = useState(false);
@@ -2456,6 +2458,12 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
   const [paymentNotes, setPaymentNotes] = useState("");
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState("");
+
+  const loadingPackages = Boolean(
+    manualPackageLoading ||
+      (session?.patientId &&
+        loadedPackagesForPatientId !== session.patientId),
+  );
 
   useEffect(() => {
     let active = true;
@@ -2473,9 +2481,6 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
     if (!session?.patientId) return;
 
     let active = true;
-    setLoadingPackages(true);
-    setPackageLookupError("");
-    setPatientPackages([]);
 
     apiRequest(
       `${base}/billing/patient-packages?patientId=${encodeURIComponent(session.patientId)}`,
@@ -2495,7 +2500,7 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
         setPackageLookupError(requestError.message);
       })
       .finally(() => {
-        if (active) setLoadingPackages(false);
+        if (active) setLoadedPackagesForPatientId(session.patientId);
       });
 
     return () => {
@@ -2527,7 +2532,7 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
     setDeductError("");
     setPackageLookupError("");
     setDeductModalOpen(true);
-    setLoadingPackages(true);
+    setManualPackageLoading(true);
     try {
       const { patientPackages: loaded } = await apiRequest(
         `${base}/billing/patient-packages?patientId=${encodeURIComponent(session.patientId)}`,
@@ -2549,7 +2554,7 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
       setPackageLookupError(e.message);
       setDeductError(e.message);
     } finally {
-      setLoadingPackages(false);
+      setManualPackageLoading(false);
     }
   }
 

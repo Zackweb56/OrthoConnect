@@ -69,6 +69,10 @@ export default async function PatientPage({ params }) {
         canViewPayments: grants.includes("payments.view"),
         canCreatePayments: grants.includes("payments.create"),
         canDeletePayments: grants.includes("payments.delete"),
+        canViewActivities: grants.includes("activities.view"),
+        canAssignActivities: grants.includes("activities.assign"),
+        canViewActivityAttempts: grants.includes("activity_attempts.view"),
+        canCreateActivityAttempts: grants.includes("activity_attempts.create"),
       }}
     />
   );

@@ -26,7 +26,7 @@ export const GET = clinicRoute(
     if (!patient) throw new ApiError("Patient introuvable.", 404);
     const therapyPlans = await prisma.therapyPlan.findMany({
       where: { clinicId, patientId, deletedAt: null },
-      include: { goals: { select: { id: true, status: true } } },
+      include: { goals: { select: { id: true, title: true, status: true } } },
       orderBy: [{ updatedAt: "desc" }],
     });
     return Response.json({ therapyPlans });

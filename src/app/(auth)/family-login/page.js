@@ -1,10 +1,21 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { PasswordInput, RequiredLabel } from "@/components/shared/form-fields";
-import { LogIn } from "lucide-react";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { getGuardianSession } from "@/lib/guardian-auth";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+} from "@/components/ui/card";
+import { FamilyLoginForm } from "./family-login-form";
 
-export default function FamilyLoginPage() {
+export const instant = false;
+
+export default async function FamilyLoginPage() {
+  await connection();
+  const session = await getGuardianSession();
+  if (session) redirect("/guardian/dashboard");
+
   return (
     <Card>
       <CardHeader>
@@ -15,35 +26,7 @@ export default function FamilyLoginPage() {
         <p className="text-sm text-muted">Bienvenue dans votre espace.</p>
       </CardHeader>
       <CardContent>
-        <form className="space-y-5">
-          <div className="space-y-2">
-            <RequiredLabel htmlFor="phone" required>
-              Téléphone
-            </RequiredLabel>
-            <Input
-              id="phone"
-              type="tel"
-              autoComplete="tel"
-              placeholder="+212 6 00 00 00 00"
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <RequiredLabel htmlFor="family-password" required>
-              Mot de passe
-            </RequiredLabel>
-            <PasswordInput
-              id="family-password"
-              autoComplete="current-password"
-              placeholder="Votre mot de passe"
-              required
-            />
-          </div>
-          <Button type="submit" className="w-full" size="lg" disabled>
-            <LogIn aria-hidden="true" />
-            Se connecter
-          </Button>
-        </form>
+        <FamilyLoginForm />
       </CardContent>
     </Card>
   );

@@ -12,7 +12,7 @@ const styles = StyleSheet.create({
   footer: { position: "absolute", bottom: 28, left: 42, right: 42, borderTopWidth: 1, borderTopColor: "#d1d5db", paddingTop: 8, flexDirection: "row", justifyContent: "space-between" },
 });
 
-export function AssessmentReportPdf({ data }) {
+export function AssessmentReportPdf({ data, generatedAt }) {
   const patient = data?.patient ?? {};
   return (
     <Document>
@@ -78,7 +78,7 @@ export function AssessmentReportPdf({ data }) {
 
         <View style={styles.footer}>
           <Text>{data?.specialistName ?? ""}</Text>
-          <Text>{new Date(data?.generatedAt ?? Date.now()).toLocaleDateString("fr-FR")}</Text>
+          <Text>{new Date(data?.generatedAt ?? generatedAt).toLocaleDateString("fr-FR")}</Text>
         </View>
       </Page>
     </Document>

@@ -20,7 +20,18 @@ export const GET = clinicRoute(
     const patient = await prisma.patient.findFirst({
       where: { id: patientId, clinicId, deletedAt: null },
       include: {
-        guardian: true,
+        guardian: {
+          include: {
+            auth: {
+              select: {
+                id: true,
+                status: true,
+                lastLoginAt: true,
+                createdAt: true,
+              },
+            },
+          },
+        },
         medicalProfile: true,
         ...(canViewDocuments
           ? {

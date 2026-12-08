@@ -37,6 +37,8 @@ model User {
   patientPackagesPurchased   PatientPackage[]      @relation("PatientPackagePurchasedBy")
   packageTransactionsRecorded PackageTransaction[]  @relation("PackageTransactionRecordedBy")
   patientPaymentsRecorded    PatientPayment[]      @relation("PatientPaymentRecordedBy")
+  activityAssignmentsAssigned ActivityAssignment[] @relation("ActivityAssignmentAssignedBy")
+  activityAttemptsRecorded    ActivityAttempt[]     @relation("ActivityAttemptRecordedBy")
 
   @@map("users")
 }
@@ -77,6 +79,7 @@ model Clinic {
   therapyPackages      TherapyPackage[]
   patientPackages      PatientPackage[]
   patientPayments      PatientPayment[]
+  activityAssignments  ActivityAssignment[]
 
   @@map("clinics")
 }
@@ -206,6 +209,7 @@ model Guardian {
   notes          String? @db.Text
 
   patients Patient[]
+  auth     GuardianAuth?
 
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -245,6 +249,7 @@ model Patient {
   therapyPlans      TherapyPlan[]
   patientPackages   PatientPackage[]
   patientPayments   PatientPayment[]
+  activityAssignments ActivityAssignment[]
 
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -790,6 +795,7 @@ model TherapyGoal {
   therapyPlan TherapyPlan         @relation(fields: [therapyPlanId], references: [id])
   difficulty  ClinicalDifficulty? @relation(fields: [difficultyId], references: [id])
   skill       ClinicalSkill?      @relation(fields: [skillId], references: [id])
+  activityAssignments ActivityAssignment[]
 
   @@index([therapyPlanId])
   @@map("therapy_goals")
@@ -855,6 +861,92 @@ enum TherapyGoalStatus {
   ACHIEVED
   PARTIALLY_ACHIEVED
   ABANDONED
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum AttemptStatus {
+  SUCCESS
+  PARTIAL_SUCCESS
+  FAILED
+}
+
+model ActivityAssignment {
+  id             String           @id @default(cuid())
+  clinicId       String           @map("clinic_id")
+  patientId      String           @map("patient_id")
+  therapyGoalId  String?          @map("therapy_goal_id")
+  activityKey    String           @map("activity_key")
+  assignedById   String           @map("assigned_by_id")
+  repetitions    Int?
+  specificNotes  String?          @map("specific_notes") @db.Text
+  status         AssignmentStatus @default(ASSIGNED)
+  dueDate        DateTime?        @map("due_date")
+  assignedAt     DateTime         @default(now()) @map("assigned_at")
+
+  clinic         Clinic             @relation(fields: [clinicId], references: [id])
+  patient        Patient          @relation(fields: [patientId], references: [id])
+  therapyGoal    TherapyGoal?     @relation(fields: [therapyGoalId], references: [id])
+  assignedBy     User             @relation("ActivityAssignmentAssignedBy", fields: [assignedById], references: [id])
+  attempts       ActivityAttempt[]
+
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  deletedAt      DateTime?        @map("deleted_at")
+  deletedById    String?          @map("deleted_by_id")
+
+  @@index([clinicId, patientId, status, deletedAt])
+  @@index([therapyGoalId, deletedAt])
+  @@map("activity_assignments")
+}
+
+model ActivityAttempt {
+  id                   String         @id @default(cuid())
+  assignmentId         String         @map("assignment_id")
+  recordedById         String?        @map("recorded_by_id")
+  recordedByGuardianId String?        @map("recorded_by_guardian_id")
+  status               AttemptStatus
+  notes                String?        @db.Text
+  completedAt          DateTime       @default(now()) @map("completed_at")
+
+  assignment         ActivityAssignment @relation(fields: [assignmentId], references: [id])
+  recordedBy         User?              @relation("ActivityAttemptRecordedBy", fields: [recordedById], references: [id])
+  recordedByGuardian GuardianAuth?      @relation("ActivityAttemptGuardian", fields: [recordedByGuardianId], references: [id])
+
+  @@index([assignmentId, completedAt])
+  @@map("activity_attempts")
+}
+
+enum GuardianAuthStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+model GuardianAuth {
+  id                String             @id @default(cuid())
+  guardianId        String             @unique @map("guardian_id")
+  phone             String
+  email             String?            @unique
+  passwordHash      String?            @map("password_hash")
+  status            GuardianAuthStatus @default(INVITED)
+  inviteToken       String?            @unique @map("invite_token")
+  inviteTokenExpiry DateTime?          @map("invite_token_expiry")
+  lastLoginAt       DateTime?          @map("last_login_at")
+
+  guardian         Guardian          @relation(fields: [guardianId], references: [id])
+  activityAttempts ActivityAttempt[] @relation("ActivityAttemptGuardian")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([phone])
+  @@map("guardian_auths")
 }
 
 enum PackageStatus {

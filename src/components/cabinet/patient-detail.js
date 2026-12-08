@@ -26,6 +26,12 @@ import {
   Eye,
   SlidersHorizontal,
   Pause,
+  Library,
+  UserPlus,
+  Copy,
+  Check,
+  MessageCircle,
+  Phone,
 } from "lucide-react";
 import {
   formatDH,
@@ -64,6 +70,8 @@ import {
 } from "@/components/ui/table";
 import { formatPatientAge } from "@/lib/patient-format";
 import { PatientAppointmentTabs } from "@/components/cabinet/patient-appointments";
+import { flattenActivities, findActivity } from "@/lib/activities-library";
+import { SearchableSelect } from "@/components/shared/form-fields";
 
 function getPackageRemainingBalance(patientPackage) {
   const totalPaid = (patientPackage.payments || []).reduce(
@@ -122,6 +130,7 @@ const tabs = [
   { id: "appointments", label: "Rendez-vous" },
   { id: "sessions", label: "Séances" },
   { id: "plans", label: "Plans thérapeutiques" },
+  { id: "activities", label: "Activités" },
   { id: "payments", label: "Packages & Paiements" },
 ];
 
@@ -206,6 +215,23 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   const [therapyPlansError, setTherapyPlansError] = useState("");
   const [therapyPlansRefresh, setTherapyPlansRefresh] = useState(0);
   const [createTherapyPlanOpen, setCreateTherapyPlanOpen] = useState(false);
+  const [activityAssignments, setActivityAssignments] = useState([]);
+  const [activityAssignmentsLoading, setActivityAssignmentsLoading] = useState(true);
+  const [activityAssignmentsError, setActivityAssignmentsError] = useState("");
+  const [activityAssignmentsRefresh, setActivityAssignmentsRefresh] = useState(0);
+  const [activityHistorySection, setActivityHistorySection] = useState("active");
+  const [assignActivityOpen, setAssignActivityOpen] = useState(false);
+  const [activityToLog, setActivityToLog] = useState(null);
+  const [assignmentForm, setAssignmentForm] = useState({
+    activityKey: "",
+    therapyGoalId: "",
+    repetitions: "",
+    dueDate: "",
+    specificNotes: "",
+  });
+  const [assignmentSaving, setAssignmentSaving] = useState(false);
+  const [attemptForm, setAttemptForm] = useState({ status: "SUCCESS", notes: "" });
+  const [attemptSaving, setAttemptSaving] = useState(false);
   const [therapyPlanForm, setTherapyPlanForm] = useState({
     title: "",
     status: "DRAFT",
@@ -281,6 +307,12 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   const [selectedLedgerPackage, setSelectedLedgerPackage] = useState(null);
   const [pendingDeletePayment, setPendingDeletePayment] = useState(null);
   const [deletingPayment, setDeletingPayment] = useState(false);
+
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteLoading, setInviteLoading] = useState(false);
+  const [inviteError, setInviteError] = useState("");
+  const [inviteResult, setInviteResult] = useState(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -372,6 +404,27 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
   }, [base, patientId, permissions.canViewTherapyPlans, therapyPlansRefresh]);
 
   useEffect(() => {
+    if (!permissions.canViewActivities) return undefined;
+    let active = true;
+    apiRequest(`${base}/activities/assignments?patientId=${encodeURIComponent(patientId)}`)
+      .then(({ assignments }) => {
+        if (active) {
+          setActivityAssignments(assignments);
+          setActivityAssignmentsError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setActivityAssignmentsError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setActivityAssignmentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [base, patientId, permissions.canViewActivities, activityAssignmentsRefresh]);
+
+  useEffect(() => {
     if (!permissions.canViewPatientPackages) return undefined;
     let active = true;
     apiRequest(
@@ -442,6 +495,85 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     setRefresh((value) => value + 1);
   }
 
+  function openAssignActivity(preselectedGoalId = "") {
+    setAssignmentForm({
+      activityKey: "",
+      therapyGoalId: preselectedGoalId,
+      repetitions: "",
+      dueDate: "",
+      specificNotes: "",
+    });
+    setAssignActivityOpen(true);
+  }
+
+  async function submitAssignment(event) {
+    event.preventDefault();
+    if (!assignmentForm.activityKey) return;
+    const activity = findActivity(assignmentForm.activityKey);
+    setAssignmentSaving(true);
+    try {
+      await apiRequest(`${base}/activities/assignments`, {
+        method: "POST",
+        body: JSON.stringify({
+          patientId,
+          activityKey: assignmentForm.activityKey,
+          therapyGoalId: assignmentForm.therapyGoalId || null,
+          repetitions: activity?.assignmentConfig?.askRepetitions && assignmentForm.repetitions
+            ? Number(assignmentForm.repetitions)
+            : null,
+          dueDate: assignmentForm.dueDate || null,
+          specificNotes: assignmentForm.specificNotes || null,
+        }),
+      });
+      setAssignActivityOpen(false);
+      setActivityAssignmentsRefresh((value) => value + 1);
+      notifyToast("Activité assignée au patient.");
+    } catch (requestError) {
+      setActivityAssignmentsError(requestError.message);
+    } finally {
+      setAssignmentSaving(false);
+    }
+  }
+
+  async function submitAttempt(event) {
+    event.preventDefault();
+    if (!activityToLog) return;
+    setAttemptSaving(true);
+    try {
+      await apiRequest(
+        `${base}/activities/assignments/${encodeURIComponent(activityToLog.id)}/attempts`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            status: attemptForm.status,
+            notes: attemptForm.notes || null,
+          }),
+        },
+      );
+      setActivityToLog(null);
+      setAttemptForm({ status: "SUCCESS", notes: "" });
+      setActivityAssignmentsRefresh((value) => value + 1);
+      notifyToast("Tentative enregistrée.");
+    } catch (requestError) {
+      setActivityAssignmentsError(requestError.message);
+    } finally {
+      setAttemptSaving(false);
+    }
+  }
+
+  async function cancelAssignment(assignment) {
+    try {
+      await apiRequest(
+        `${base}/activities/assignments/${encodeURIComponent(assignment.id)}`,
+        { method: "DELETE" },
+      );
+      setActivityAssignmentsRefresh((value) => value + 1);
+      notifyToast("Activité annulée.");
+    } catch (requestError) {
+      setActivityAssignmentsError(requestError.message);
+    }
+  }
+
   function reloadDocuments() {
     setDocumentsRefresh((value) => value + 1);
   }
@@ -475,6 +607,64 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
     });
     setFieldErrors({});
     setEditMode("guardian");
+  }
+
+  async function openInviteGuardianModal() {
+    setInviteModalOpen(true);
+    setInviteLoading(true);
+    setInviteError("");
+    setInviteResult(null);
+    setInviteCopied(false);
+    try {
+      const data = await apiRequest(
+        `${base}/patients/${encodeURIComponent(patientId)}/invite-guardian`,
+        { method: "POST" },
+      );
+      setInviteResult(data);
+      setPatient((current) =>
+        current
+          ? {
+              ...current,
+              guardian: {
+                ...current.guardian,
+                auth: data.auth,
+              },
+            }
+          : current,
+      );
+      notifyToast("Lien d’invitation généré avec succès.");
+    } catch (requestError) {
+      setInviteError(requestError.message);
+    } finally {
+      setInviteLoading(false);
+    }
+  }
+
+  async function copyInviteUrl() {
+    if (!inviteResult?.inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteResult.inviteUrl);
+      setInviteCopied(true);
+      notifyToast("Lien copié dans le presse-papiers.");
+      window.setTimeout(() => setInviteCopied(false), 2500);
+    } catch {
+      notifyToast("Impossible de copier automatiquement le lien.", "error");
+    }
+  }
+
+  function buildWhatsAppInviteUrl() {
+    if (!inviteResult?.inviteUrl) return "#";
+    const rawDigits = String(
+      inviteResult.phone || patient?.guardian?.phonePrimary || "",
+    ).replace(/[^\d]/g, "");
+    const normalizedPhone =
+      rawDigits.startsWith("0") && rawDigits.length === 10
+        ? `212${rawDigits.slice(1)}`
+        : rawDigits;
+    const inviter = inviteResult.inviterName || inviteResult.clinicName || "Votre orthophoniste";
+    const childFirstName = inviteResult.patientFirstName || patient?.firstName || "votre enfant";
+    const message = `Bonjour, ${inviter} vous invite à suivre les progrès de ${childFirstName} sur OrthoConnect. Cliquez ici pour créer votre mot de passe : ${inviteResult.inviteUrl}`;
+    return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
   }
 
   function openDocumentEdit(document) {
@@ -942,6 +1132,7 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
       (id !== "appointments" || permissions.canViewAppointments) &&
       (id !== "sessions" || permissions.canViewSessions) &&
       (id !== "plans" || permissions.canViewTherapyPlans) &&
+      (id !== "activities" || permissions.canViewActivities) &&
       (id !== "payments" ||
         permissions.canViewPatientPackages ||
         permissions.canViewPayments),
@@ -1079,19 +1270,65 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
           {activeTab === "guardian" && (
             <Card>
               <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <CardTitle className="min-w-0">
-                  Informations du tuteur
-                </CardTitle>
+                <div className="space-y-1.5">
+                  <CardTitle className="min-w-0">
+                    Informations du tuteur
+                  </CardTitle>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                    {patient.guardian.auth?.status === "ACTIVE" ? (
+                      <>
+                        <Badge
+                          variant="success"
+                          title="Le tuteur a activé son accès au portail famille."
+                        >
+                          Portail Actif
+                        </Badge>
+                        <span>
+                          Dernière connexion :{" "}
+                          {patient.guardian.auth.lastLoginAt
+                            ? formatDateTime(patient.guardian.auth.lastLoginAt)
+                            : "Jamais connecté"}
+                        </span>
+                      </>
+                    ) : patient.guardian.auth?.status === "INVITED" ? (
+                      <>
+                        <Badge
+                          variant="warning"
+                          title="Une invitation a été envoyée ; en attente de création du mot de passe."
+                        >
+                          Invitation envoyée
+                        </Badge>
+                        <span>En attente d’activation</span>
+                      </>
+                    ) : patient.guardian.auth?.status === "DISABLED" ? (
+                      <Badge variant="danger">Portail désactivé</Badge>
+                    ) : (
+                      <Badge variant="secondary">Portail non activé</Badge>
+                    )}
+                  </div>
+                </div>
                 {permissions.canUpdate && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="shrink-0 self-end sm:self-auto"
-                    onClick={openGuardianEdit}
-                  >
-                    <Pencil aria-hidden="true" />
-                    Modifier le tuteur
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                    {!patient.guardian.auth && (
+                      <Button
+                        type="button"
+                        onClick={openInviteGuardianModal}
+                        title="Générer un lien d’invitation au portail famille"
+                      >
+                        <UserPlus aria-hidden="true" />
+                        Inviter au portail
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="shrink-0"
+                      onClick={openGuardianEdit}
+                    >
+                      <Pencil aria-hidden="true" />
+                      Modifier le tuteur
+                    </Button>
+                  </div>
                 )}
               </CardHeader>
               <CardContent>
@@ -1154,16 +1391,8 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                   <Button
                     type="button"
                     className="self-end sm:self-auto"
-                    onClick={() => {
-                      setDocumentError("");
-                      setDocumentForm({
-                        kind: "OTHER",
-                        file: null,
-                        visibleToGuardian: false,
-                        notes: "",
-                      });
-                      setEditMode("upload");
-                    }}
+                    disabled
+                    title="Disponible prochainement"
                   >
                     <Upload aria-hidden="true" />
                     Téléverser un document
@@ -1468,6 +1697,92 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
                       Créez un plan pour organiser les objectifs et le suivi de
                       la prise en charge.
                     </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "activities" && permissions.canViewActivities && (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle>Activités</CardTitle>
+                {permissions.canAssignActivities && (
+                  <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={() => openAssignActivity()}>
+                    <Plus aria-hidden="true" />
+                    Assigner une activité
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3.5 text-sm text-muted">
+                  <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                  Gérez les activités assignées à ce patient, suivez ses progrès et consultez son historique.
+                </div>
+                {activityAssignmentsError && <ErrorBanner message={activityAssignmentsError} />}
+                <div className="flex gap-2 overflow-x-auto">
+                  <button type="button" onClick={() => setActivityHistorySection("active")} className={`rounded-lg px-3 py-2 text-sm font-medium ${activityHistorySection === "active" ? "bg-primary text-primary-fg" : "bg-surface-soft"}`}>En cours</button>
+                  <button type="button" onClick={() => setActivityHistorySection("history")} className={`rounded-lg px-3 py-2 text-sm font-medium ${activityHistorySection === "history" ? "bg-primary text-primary-fg" : "bg-surface-soft"}`}>Historique</button>
+                </div>
+                {activityAssignmentsLoading ? <LoadingState label="Chargement des activités…" /> : (
+                  <div className="space-y-3">
+                    {activityAssignments
+                      .filter((assignment) => activityHistorySection === "active"
+                        ? assignment.status === "ASSIGNED"
+                        : ["COMPLETED", "CANCELLED", "EXPIRED"].includes(assignment.status))
+                      .map((assignment) => {
+                        const activity = findActivity(assignment.activityKey);
+                        const statusLabels = {
+                          COMPLETED: { label: "Terminée", variant: "success" },
+                          CANCELLED: { label: "Annulée", variant: "danger" },
+                          EXPIRED: { label: "Expirée", variant: "warning" },
+                          ASSIGNED: { label: "Assignée", variant: "info" },
+                        };
+                        const status = statusLabels[assignment.status] ?? { label: assignment.status, variant: "secondary" };
+                        return (
+                          <article key={assignment.id} className="rounded-xl border border-line p-4">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                              <div className="space-y-2">
+                                <h3 className="font-semibold">{activity?.title_fr ?? assignment.activityKey}</h3>
+                                {activityHistorySection === "active" ? (
+                                  <div className="flex flex-wrap gap-2">
+                                    <Tooltip content={!assignment.dueDate ? "Aucune date limite n’a été définie." : new Date(assignment.dueDate) < new Date() ? "Cette activité a dépassé sa date d’échéance." : "Date limite prévue pour cette activité."}>
+                                      <Badge tabIndex={0} variant={assignment.dueDate && new Date(assignment.dueDate) < new Date() ? "danger" : assignment.dueDate ? "warning" : "secondary"}><CalendarDays className="size-3.5" aria-hidden="true" />{assignment.dueDate ? `Échéance : ${formatDate(assignment.dueDate)}` : "Sans échéance"}</Badge>
+                                    </Tooltip>
+                                    {assignment.repetitions > 0 && <Tooltip content="Nombre de répétitions demandé pour cet exercice."><Badge tabIndex={0} variant="outline">Répétitions : {assignment.repetitions}</Badge></Tooltip>}
+                                  </div>
+                                ) : <Tooltip content={status.label === "Terminée" ? "L’activité a été terminée." : status.label === "Annulée" ? "L’affectation a été annulée." : "La date d’échéance est dépassée."}><Badge tabIndex={0} variant={status.variant}>{status.label}</Badge></Tooltip>}
+                                {assignment.specificNotes && <p className="text-sm text-muted">{assignment.specificNotes}</p>}
+                              </div>
+                              {activityHistorySection === "active" && (
+                                <div className="flex flex-wrap gap-2">
+                                  {permissions.canCreateActivityAttempts && <Button type="button" className="min-h-11" size="sm" onClick={() => { setActivityToLog(assignment); setAttemptForm({ status: "SUCCESS", notes: "" }); }}>Enregistrer une tentative</Button>}
+                                  {permissions.canAssignActivities && <Button type="button" className="min-h-11" size="sm" variant="destructive" onClick={() => cancelAssignment(assignment)}>Annuler</Button>}
+                                </div>
+                              )}
+                            </div>
+                            {activityHistorySection === "history" && assignment.attempts?.length > 0 && (
+                              <div className="mt-4 space-y-2 border-t border-line pt-3">
+                                {assignment.attempts.map((attempt) => (
+                                  <div key={attempt.id} className="flex flex-col gap-1 rounded-lg bg-surface-soft p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                                    <div><strong>{attempt.status === "SUCCESS" ? "Réussite" : attempt.status === "PARTIAL_SUCCESS" ? "Réussite partielle" : "Échec"}</strong><span className="text-muted"> · {formatDateTime(attempt.completedAt)}</span></div>
+                                    {attempt.notes && <p className="text-muted">{attempt.notes}</p>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })}
+                    {!activityAssignments.some((assignment) => activityHistorySection === "active"
+                      ? assignment.status === "ASSIGNED"
+                      : ["COMPLETED", "CANCELLED", "EXPIRED"].includes(assignment.status)) && (
+                      <div className="flex flex-col items-center rounded-xl border border-dashed border-line px-5 py-12 text-center">
+                        <Library className="mb-3 size-10 text-muted" aria-hidden="true" />
+                        <h3 className="font-semibold">{activityHistorySection === "active" ? "Aucune activité assignée pour le moment." : "Aucune activité dans l’historique"}</h3>
+                        <p className="mt-1 text-sm text-muted">{activityHistorySection === "active" ? "Les activités assignées apparaîtront dans cette section." : "Les activités terminées ou annulées apparaîtront ici."}</p>
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>
@@ -1921,6 +2236,104 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
             />
           )}
         </>
+      )}
+
+      {assignActivityOpen && (
+        <Modal
+          title="Assigner une activité"
+          onClose={() => !assignmentSaving && setAssignActivityOpen(false)}
+        >
+          <form onSubmit={submitAssignment} className="space-y-4">
+            <SearchableSelect
+              id="assignment-activity"
+              label="Activité"
+              options={flattenActivities().map((activity) => ({
+                value: activity.id,
+                label: activity.title_fr,
+                group: `${activity.domainLabel} — ${activity.skillLabel}`,
+              }))}
+              value={assignmentForm.activityKey}
+              onChange={(activityKey) => setAssignmentForm((current) => ({ ...current, activityKey }))}
+              placeholder="Rechercher une activité…"
+              emptyOptionLabel="Sélectionner une activité"
+            />
+            {(() => {
+              const selectedActivity = findActivity(assignmentForm.activityKey);
+              const goalOptions = therapyPlans.flatMap((plan) =>
+                (plan.goals ?? []).map((goal) => ({
+                  value: goal.id,
+                  label: goal.title,
+                  group: plan.title,
+                })),
+              );
+              return (
+                <>
+                  {selectedActivity?.assignmentConfig?.askRepetitions && (
+                    <div className="space-y-1.5">
+                      <RequiredLabel htmlFor="assignment-repetitions" required>Répétitions</RequiredLabel>
+                      <Input id="assignment-repetitions" type="number" min="1" value={assignmentForm.repetitions} onChange={(event) => setAssignmentForm((current) => ({ ...current, repetitions: event.target.value }))} />
+                    </div>
+                  )}
+                  <SearchableSelect
+                    id="assignment-goal"
+                    label="Objectif thérapeutique"
+                    options={goalOptions}
+                    value={assignmentForm.therapyGoalId}
+                    onChange={(therapyGoalId) => setAssignmentForm((current) => ({ ...current, therapyGoalId }))}
+                    placeholder="Rechercher un objectif…"
+                    emptyOptionLabel="Aucun objectif lié"
+                  />
+                  <div className="space-y-1.5">
+                    <RequiredLabel htmlFor="assignment-due-date">Date d’échéance</RequiredLabel>
+                    <Input id="assignment-due-date" type="date" value={assignmentForm.dueDate} onChange={(event) => setAssignmentForm((current) => ({ ...current, dueDate: event.target.value }))} />
+                  </div>
+                  {selectedActivity?.assignmentConfig?.askNotes && (
+                    <div className="space-y-1.5">
+                      <RequiredLabel htmlFor="assignment-notes">Notes spécifiques</RequiredLabel>
+                      <textarea id="assignment-notes" rows={4} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" value={assignmentForm.specificNotes} onChange={(event) => setAssignmentForm((current) => ({ ...current, specificNotes: event.target.value }))} />
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setAssignActivityOpen(false)} disabled={assignmentSaving}>Annuler</Button>
+              <Button type="submit" disabled={assignmentSaving || !assignmentForm.activityKey}>
+                {assignmentSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                {assignmentSaving ? "Assignation…" : "Assigner"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {activityToLog && (
+        <Modal
+          title="Enregistrer une tentative"
+          onClose={() => !attemptSaving && setActivityToLog(null)}
+        >
+          <form onSubmit={submitAttempt} className="space-y-4">
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="attempt-status" required>Résultat</RequiredLabel>
+              <select id="attempt-status" className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm" value={attemptForm.status} onChange={(event) => setAttemptForm((current) => ({ ...current, status: event.target.value }))}>
+                <option value="SUCCESS">Réussite</option>
+                <option value="PARTIAL_SUCCESS">Réussite partielle</option>
+                <option value="FAILED">Échec</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <RequiredLabel htmlFor="attempt-notes">Notes</RequiredLabel>
+              <textarea id="attempt-notes" rows={4} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" value={attemptForm.notes} onChange={(event) => setAttemptForm((current) => ({ ...current, notes: event.target.value }))} />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setActivityToLog(null)} disabled={attemptSaving}>Annuler</Button>
+              <Button type="submit" disabled={attemptSaving}>
+                {attemptSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                {attemptSaving ? "Enregistrement…" : "Enregistrer"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {createTherapyPlanOpen && (
@@ -3083,6 +3496,98 @@ export function PatientDetail({ clinicSlug, patientId, permissions }) {
           onCancel={() => !deletingPayment && setPendingDeletePayment(null)}
           onConfirm={confirmDeletePayment}
         />
+      )}
+
+      {inviteModalOpen && (
+        <Modal
+          title="Inviter au portail famille"
+          onClose={() => !inviteLoading && setInviteModalOpen(false)}
+        >
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 rounded-lg bg-primary/5 p-3 text-sm text-muted">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Phone className="size-4" aria-hidden="true" />
+              </span>
+              <div className="pt-0.5">
+                <p className="font-medium text-fg">
+                  Tuteur : {patient.guardian.firstName} {patient.guardian.lastName}
+                </p>
+                <p className="text-xs text-muted">
+                  Téléphone principal : <strong>{patient.guardian.phonePrimary}</strong>
+                </p>
+              </div>
+            </div>
+
+            <ErrorBanner message={inviteError} />
+
+            {inviteLoading ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
+                <LoaderCircle className="size-5 animate-spin text-primary" aria-hidden="true" />
+                Génération de l’invitation sécurisée…
+              </div>
+            ) : inviteResult ? (
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="guardian-invite-link" className="text-sm font-medium">
+                    Lien d’invitation (valable 7 jours)
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="guardian-invite-link"
+                      readOnly
+                      value={inviteResult.inviteUrl}
+                      className="font-mono text-xs"
+                      onClick={(event) => event.target.select()}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={copyInviteUrl}
+                      title="Copier le lien d’invitation"
+                    >
+                      {inviteCopied ? (
+                        <Check className="size-4 text-success" aria-hidden="true" />
+                      ) : (
+                        <Copy className="size-4" aria-hidden="true" />
+                      )}
+                      {inviteCopied ? "Copié" : "Copier"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+                  <Button asChild variant="success">
+                    <a
+                      href={buildWhatsAppInviteUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle aria-hidden="true" />
+                      Partager via WhatsApp
+                    </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setInviteModalOpen(false)}
+                  >
+                    Fermer
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex justify-end border-t border-line pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setInviteModalOpen(false)}
+                >
+                  Fermer
+                </Button>
+              </div>
+            )}
+          </div>
+        </Modal>
       )}
     </section>
   );
