@@ -7,12 +7,35 @@ export const ownerNav = [
 
 export const cabinetNav = [
   { label: "Dashboard", href: "/dashboard", icon: "LayoutDashboard" },
-  { label: "Patients", href: "/patients", icon: "UsersRound" },
-  { label: "Appointments", href: "/appointments", icon: "CalendarDays" },
-  { label: "Sessions", href: "/sessions", icon: "Clock3" },
-  { label: "Clinical Records", href: "/clinical-records", icon: "FolderHeart" },
-  { label: "Activities", href: "/activities", icon: "Puzzle" },
-  { label: "Home Programs", href: "/home-programs", icon: "House" },
+  {
+    label: "Patients",
+    href: "/patients",
+    icon: "UsersRound",
+    permission: "patients.view",
+  },
+  {
+    label: "Rendez-vous",
+    href: "/appointments",
+    icon: "CalendarDays",
+    permission: "appointments.view",
+  },
+  {
+    label: "Bibliothèque",
+    href: "/library",
+    icon: "FolderHeart",
+    permission: "activities.view",
+  },
+  {
+    label: "Facturation",
+    href: "/billing",
+    icon: "Receipt",
+    permission: ["packages.view", "patient_packages.view", "payments.view"],
+  },
+  // { label: "Appointments", href: "/appointments", icon: "CalendarDays" },
+  // { label: "Sessions", href: "/sessions", icon: "Clock3" },
+  // { label: "Clinical Records", href: "/clinical-records", icon: "FolderHeart" },
+  // { label: "Activities", href: "/activities", icon: "Puzzle" },
+  // { label: "Home Programs", href: "/home-programs", icon: "House" },
   {
     label: "Users & Roles",
     href: "/users",

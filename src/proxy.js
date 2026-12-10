@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "../auth";
 
 export default auth((request) => {
-  const isOwnerRoute = request.nextUrl.pathname.startsWith("/owner");
+  const { pathname } = request.nextUrl;
+  if (pathname === "/guardian" || pathname.startsWith("/guardian/")) {
+    return NextResponse.next();
+  }
+
+  const isOwnerRoute = pathname.startsWith("/owner");
   const user = request.auth?.user;
 
   if (!user) {
@@ -19,7 +24,7 @@ export default auth((request) => {
 export const config = {
   matcher: [
     "/owner/:path*",
-    "/:clinicSlug/dashboard/:path*",
-    "/:clinicSlug/billing/:path*",
+    "/((?!guardian/)[^/]+)/dashboard/:path*",
+    "/((?!guardian/)[^/]+)/billing/:path*",
   ],
 };

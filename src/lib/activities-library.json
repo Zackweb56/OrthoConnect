@@ -1,0 +1,1426 @@
+{
+  "version": "1.0",
+  "domains": [
+    {
+      "id": "ORAL_MOTOR",
+      "label_fr": "Motricité buccale et Souffle",
+      "skills": [
+        {
+          "id": "BREATH_CONTROL",
+          "label_fr": "Contrôle du souffle",
+          "activities": [
+            {
+              "id": "act_breath_feather",
+              "title_fr": "Souffler sur une plume",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : observer un souffle oral doux et dirigé, sans chercher à faire une grande expiration. Matériel : une plume propre, posée sur une table dégagée.\n\nAvec l’enfant, installez-vous assis, le visage à hauteur de la plume. Montrez d’abord le geste : lèvres légèrement arrondies, joues détendues, petit souffle continu. Invitez l’enfant à inspirer confortablement par le nez, puis à souffler par la bouche pour faire glisser la plume. Faites une pause entre les essais; proposez 3 à 5 tentatives courtes et arrêtez dès qu’il fatigue ou tousse.\n\nPour le/la spécialiste : observez la direction, la continuité et le dosage du souffle, ainsi que les compensations (épaules qui se lèvent, fuite d’air nasale). Ajustez la distance et ne demandez pas une inspiration maximale.\nPour les parents : faites-en un jeu de quelques minutes, sans souffler à la place de l’enfant ni insister sur la réussite. Utilisez une plume propre, sous surveillance, et évitez ce matériel si l’enfant le porte à la bouche ou y est sensible.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/01 — Souffler sur une plume.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_breath_bubbles",
+              "title_fr": "Faire des bulles de savon",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : travailler un souffle oral régulier et dosé. Matériel : un flacon de bulles adapté à l’âge de l’enfant.\n\nMontrez comment placer l’anneau devant les lèvres sans le toucher avec la bouche. L’enfant inspire tranquillement, puis souffle doucement et sans à-coups. Commencez par quelques essais; cherchez un souffle confortable, pas la plus grosse bulle. Faites une pause si l’enfant s’essouffle.\n\nPour le/la spécialiste : notez l’amorce, la durée et la stabilité du flux, et adaptez la taille de l’anneau ou la distance.\nPour les parents : gardez le flacon hors de portée entre les tours. Ne laissez pas l’enfant boire la solution ni partager l’embout; rincez la peau ou les yeux en cas de contact. Arrêtez en cas de gêne respiratoire, de toux ou d’étourdissement.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/02 — Faire des bulles de savon.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_breath_candle",
+              "title_fr": "Souffler doucement vers une bougie LED",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : moduler un souffle léger et continu. Matériel : une bougie LED (sans flamme), posée à distance sur une surface stable.\n\nExpliquez à l’enfant qu’il s’agit de faire bouger ou vaciller la lumière/une petite décoration légère placée près de la bougie, sans souffler fort. Montrez un souffle bref et doux, puis laissez l’enfant essayer 3 à 5 fois avec des pauses.\n\nPour le/la spécialiste : ciblez le dosage et la régularité du souffle; gardez une consigne simple et une distance adaptée.\nPour les parents : utilisez uniquement une bougie LED, jamais une flamme, et surveillez l’activité. Il n’est pas nécessaire de retenir longtemps sa respiration ni de souffler avec force.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/03 — Souffler doucement vers une bougie LED.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_breath_cotton_race",
+              "title_fr": "Course de pompon avec une paille",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : orienter le souffle et en ajuster l’intensité. Matériel : un pompon propre, léger et assez grand pour ne pas être avalé, une paille individuelle et une ligne d’arrivée sur une table.\n\nPlacez le pompon devant l’enfant. Montrez comment souffler dans la paille, sans aspirer, pour le faire avancer vers la ligne. Faites de petits parcours et laissez l’enfant reprendre son souffle entre les tours.\n\nPour le/la spécialiste : observez l’étanchéité des lèvres, l’orientation et le contrôle du flux; une paille n’est pas indispensable si elle complique la tâche.\nPour les parents : surveillez de près, ne laissez jamais la paille ou le pompon dans la bouche sans contrôle, et arrêtez si l’enfant aspire le pompon, tousse ou s’essouffle. Ne partagez pas les pailles.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/04 — Course de pompon avec une paille.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_breath_pingpong",
+              "title_fr": "Souffler sur une balle de ping-pong",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : diriger un souffle doux vers une cible mobile. Matériel : une balle de ping-pong propre, sur une table ou dans un plateau sec; l’eau n’est pas nécessaire.\n\nInstallez la balle à courte distance. Montrez un souffle régulier par la bouche pour la faire avancer jusqu’à une cible. Proposez des tours très courts, en laissant l’enfant respirer normalement entre eux.\n\nPour le/la spécialiste : observez la direction, la continuité et le dosage du souffle; adaptez la distance et la cible.\nPour les parents : privilégiez une surface sèche afin d’éviter les éclaboussures et l’ingestion d’eau. Surveillez la balle et interrompez l’exercice en cas de toux, d’essoufflement ou de malaise.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/05 — Souffler sur une balle de ping-pong.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "LIP_STRENGTH",
+          "label_fr": "Force et tonicité des lèvres",
+          "activities": [
+            {
+              "id": "act_lip_kiss_smile",
+              "title_fr": "Alternance bisou / sourire",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : prendre conscience de l’alternance entre arrondissement/protrusion et étirement des lèvres.\n\nPlacez-vous face à l’enfant, idéalement devant un miroir. Montrez une moue de bisou confortable, maintenue 1 à 2 secondes, puis un sourire lèvres étirées sans serrer les dents. Alternez lentement 3 à 5 fois; l’enfant peut imiter ou simplement regarder au début.\n\nPour le/la spécialiste : observez la symétrie, l’amplitude et la dissociation des mouvements, sans rechercher de force maximale.\nPour les parents : accompagnez avec des mots simples (« bisou », « sourire »), félicitez l’effort et faites une pause si les lèvres ou la mâchoire se crispent.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/06 — Alternance Bisou  Sourire.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_lip_hold_stick",
+              "title_fr": "Fermeture et coordination des lèvres",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : repérer la fermeture labiale et le passage contrôlé d’une posture à une autre.\n\nDevant un miroir, invitez l’enfant à fermer doucement les lèvres, à les maintenir relâchées quelques secondes, puis à les ouvrir pour sourire. Répétez 3 à 5 fois à son rythme. L’image présente des étapes numérotées : parcourez-les dans l’ordre et demandez à l’enfant d’imiter chaque posture avant de passer à la suivante.\n\nPour le/la spécialiste : observez la fermeture au repos et en mouvement, la symétrie et les compensations mandibulaires; adaptez la consigne au profil de l’enfant.\nPour les parents : aucun objet ne doit être placé entre les lèvres et ne tirez pas sur la bouche. L’exercice reste confortable et ludique; interrompez en cas de douleur ou de fatigue.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/07 — Fermeture et coordination des lèvres.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_lip_fish_face",
+              "title_fr": "Faire le poisson",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : explorer une posture de lèvres arrondies et la mobilité faciale.\n\nMontrez une petite moue arrondie, comme un poisson, sans forcer l’aspiration des joues. L’enfant essaie de copier devant un miroir, tient la posture 1 à 2 secondes, puis relâche. Répétez quelques fois.\n\nPour le/la spécialiste : observez la protrusion, la fermeture labiale et les éventuelles tensions; privilégiez une amplitude confortable.\nPour les parents : ne pincez pas les joues et ne demandez pas de tenir longtemps. Une imitation approximative est suffisante; gardez l’activité agréable.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/08 — Faire le poisson.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_lip_cheek_puff",
+              "title_fr": "Gonfler les joues",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : prendre conscience de la fermeture des lèvres et du maintien bref de l’air dans les joues.\n\nDemandez à l’enfant de fermer doucement les lèvres, de gonfler légèrement les joues, puis de relâcher l’air tranquillement. Faites 2 à 4 essais courts, sans tapoter ni comprimer les joues.\n\nPour le/la spécialiste : observez la fuite d’air et la coordination lèvres-joues; n’ajoutez une résistance que si elle est explicitement indiquée dans le programme thérapeutique.\nPour les parents : ne poussez pas sur les joues et ne demandez pas de retenir l’air longtemps. Arrêtez si l’enfant tousse, se sent gêné ou étourdi.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/09 — Gonfler les joues.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "TONGUE_MOBILITY",
+          "label_fr": "Mobilité et force de la langue",
+          "activities": [
+            {
+              "id": "act_tongue_up_down",
+              "title_fr": "La langue monte et descend",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : explorer les mouvements verticaux de la langue avec précision, sans mouvement forcé.\n\nDevant un miroir, invitez l’enfant à sortir légèrement la langue, à la diriger vers le haut puis vers le bas. Revenez à une position neutre entre les mouvements. Faites 3 à 5 alternances lentes, en gardant la mâchoire aussi détendue que possible.\n\nPour le/la spécialiste : observez l’amplitude, la précision et les mouvements associés de la mâchoire; fournissez un modèle visuel et réduisez l’amplitude si nécessaire.\nPour les parents : ne touchez pas la langue avec les doigts ou un objet. Encouragez l’enfant sans le corriger de façon répétée; une petite amplitude est acceptable.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/10 — Langue monte  descend.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_tongue_lick_lips",
+              "title_fr": "Faire le tour des lèvres avec la langue",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : mobiliser la langue autour de la bouche et suivre une consigne séquentielle.\n\nL’enfant passe doucement la langue sur la lèvre supérieure puis la lèvre inférieure, et peut ensuite parcourir le contour dans un sens puis dans l’autre. Montrez chaque étape devant un miroir; faites un ou deux tours dans chaque sens, avec une pause.\n\nPour le/la spécialiste : observez la précision, la latéralisation et les compensations de tête ou de mâchoire; utilisez un repère visuel si utile.\nPour les parents : l’exercice se fait sans aliment appliqué sur les lèvres. Gardez les lèvres propres, ne forcez pas l’amplitude et arrêtez si la bouche devient douloureuse ou irritée.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/11 — Lécher les lèvres.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_tongue_horse",
+              "title_fr": "Imiter le cheval",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : explorer le contact et le décollage de la langue contre le palais, sous forme de jeu.\n\nMontrez le bruit du cheval. Si l’enfant peut le faire confortablement, il place la langue au palais puis la décolle pour produire un claquement; commencez par 2 ou 3 essais, avec des pauses. S’il n’y arrive pas, proposez simplement d’écouter et d’imiter le rythme avec les mains.\n\nPour le/la spécialiste : observez l’élévation linguale et les stratégies spontanées; ne guidez pas la langue avec un objet.\nPour les parents : ne demandez pas de répétitions rapides ou prolongées. L’absence de claquement n’est pas un échec et l’activité peut rester une simple imitation sonore.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/12 — Imiter le cheval.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_tongue_inside_cheek",
+              "title_fr": "Pousser la langue contre les joues",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : repérer le déplacement latéral de la langue et la pression douce contre l’intérieur des joues.\n\nDemandez à l’enfant de placer la langue à l’intérieur de la joue droite, puis gauche. Il peut poser un doigt à l’extérieur de la joue pour sentir le mouvement, sans appuyer. Alternez 3 fois de chaque côté devant un miroir.\n\nPour le/la spécialiste : observez la latéralisation, la précision et les mouvements de compensation; fournissez un indice verbal ou visuel gradué.\nPour les parents : mains propres si l’enfant touche son visage; aucun doigt ni objet ne doit être introduit dans la bouche. Ne pressez pas la joue.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/13 — Pousser la langue contre les joues.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "BUCCO_FACIAL_PRAXIS",
+          "label_fr": "Praxies bucco-faciales",
+          "activities": [
+            {
+              "id": "act_praxis_mirror",
+              "title_fr": "Imitation devant le miroir",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : soutenir l’attention visuelle et l’imitation de gestes bucco-faciaux.\n\nAsseyez-vous côte à côte devant un miroir. Montrez une posture à la fois — sourire, lèvres arrondies, langue légèrement sortie, joues gonflées — puis laissez à l’enfant le temps d’observer et d’essayer. Suivez l’ordre des étapes numérotées de l’image; choisissez 3 ou 4 gestes par séance.\n\nPour le/la spécialiste : modélisez sans surcharger de consignes, attendez la réponse et notez les gestes spontanés, les approximations et le niveau d’aide.\nPour les parents : transformez cela en jeu d’imitation, sans exiger une copie parfaite. L’enfant peut participer en pointant ou en choisissant le prochain geste.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/14 — Imitation miroir.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_praxis_click_tongue",
+              "title_fr": "Claquer la langue",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : explorer le claquement lingual comme jeu moteur et auditif; cet exercice n’est pas une obligation.\n\nMontrez lentement le geste : langue au palais, puis décollage pour produire un son. L’enfant essaie quelques fois à son rythme. Si le son ne vient pas, alternez avec l’écoute, un rythme tapé dans les mains ou une imitation approximative.\n\nPour le/la spécialiste : observez la posture linguale et l’effort; adaptez les attentes à l’âge et aux capacités motrices.\nPour les parents : ne placez rien dans la bouche et ne forcez pas la langue. Faites une pause dès que l’enfant montre de la fatigue ou de la frustration.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/15 — Claquer la langue.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_praxis_gargle",
+              "title_fr": "Gargarismes (activité facultative)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Objectif : activité de jeu autour des sensations buccales et du son; elle ne convient qu’à un enfant capable de gérer l’eau sans risque.\n\nCommencez sans eau : l’enfant peut écouter ou imiter doucement un gargouillis, sans forcer la gorge. N’essayez avec de l’eau que si le/la spécialiste juge cela adapté et si l’enfant sait rincer et recracher de façon fiable : utilisez une très petite gorgée, sous surveillance constante, puis recrachez dans un lavabo.\n\nPour le/la spécialiste : vérifiez les capacités de gestion orale et les contre-indications avant toute version avec eau; n’utilisez pas cet exercice comme traitement d’un trouble de déglutition.\nPour les parents : ne faites jamais cette activité avec un enfant qui risque d’avaler ou d’inhaler l’eau, qui tousse en buvant ou qui n’est pas à l’aise. En cas de doute, restez à l’imitation sans eau ou omettez l’exercice.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/assets/activities_library/images/16 — Gargarismes.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ARTICULATION",
+      "label_fr": "Articulation (Sons)",
+      "skills": [
+        {
+          "id": "PRODUCE_R",
+          "label_fr": "Produire le son /R/",
+          "activities": [
+            {
+              "id": "act_flashcards_R_initial",
+              "title_fr": "Cartes /R/ (Initial)",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Regardez l'image et nommez-la en insistant sur le son /R/ au début du mot.",
+              "flashcards": [
+                {
+                  "word_fr": "Robe",
+                  "imageUrl": "/images/articulation/robe.jpg"
+                },
+                {
+                  "word_fr": "Rouge",
+                  "imageUrl": "/images/articulation/rouge.jpg"
+                },
+                {
+                  "word_fr": "Roi",
+                  "imageUrl": "/images/articulation/roi.jpg"
+                },
+                {
+                  "word_fr": "Riz",
+                  "imageUrl": "/images/articulation/riz.jpg"
+                },
+                {
+                  "word_fr": "Rue",
+                  "imageUrl": "/images/articulation/rue.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_flashcards_R_medial",
+              "title_fr": "Cartes /R/ (Milieu)",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Nommez l'image en insistant sur le /R/ au milieu du mot.",
+              "flashcards": [
+                {
+                  "word_fr": "Carotte",
+                  "imageUrl": "/images/articulation/carotte.jpg"
+                },
+                {
+                  "word_fr": "Parapluie",
+                  "imageUrl": "/images/articulation/parapluie.jpg"
+                },
+                {
+                  "word_fr": "Fourmi",
+                  "imageUrl": "/images/articulation/fourmi.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_memory_R",
+              "title_fr": "Jeu de Memory /R/",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Jouez au Memory. Retournez deux cartes, si elles sont identiques, nommez l'image à voix haute !",
+              "gameConfig": {
+                "gridSize": 4,
+                "words_fr": [
+                  "Robe",
+                  "Roi",
+                  "Riz",
+                  "Rue"
+                ]
+              },
+              "pdfFallbackUrl": "/pdfs/articulation/memory_R.pdf",
+              "externalProductUrl": "https://yourstore.com/memory-r",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "PRODUCE_S",
+          "label_fr": "Produire le son /S/",
+          "activities": [
+            {
+              "id": "act_flashcards_S_initial",
+              "title_fr": "Cartes /S/ (Initial)",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Nommez les images en sifflant comme un serpent sur le son /S/.",
+              "flashcards": [
+                {
+                  "word_fr": "Soleil",
+                  "imageUrl": "/images/articulation/soleil.jpg"
+                },
+                {
+                  "word_fr": "Serpent",
+                  "imageUrl": "/images/articulation/serpent.jpg"
+                },
+                {
+                  "word_fr": "Singe",
+                  "imageUrl": "/images/articulation/singe.jpg"
+                },
+                {
+                  "word_fr": "Sac",
+                  "imageUrl": "/images/articulation/sac.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_memory_S",
+              "title_fr": "Jeu de Memory /S/",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Retournez les cartes. Si c'est une paire, nommez l'image avec un beau /S/.",
+              "gameConfig": {
+                "gridSize": 4,
+                "words_fr": [
+                  "Soleil",
+                  "Serpent",
+                  "Singe",
+                  "Sac"
+                ]
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "PRODUCE_CH",
+          "label_fr": "Produire le son /CH/",
+          "activities": [
+            {
+              "id": "act_flashcards_CH",
+              "title_fr": "Cartes /CH/",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Nommez les images en insistant sur le son /CH/ (comme dans 'chat').",
+              "flashcards": [
+                {
+                  "word_fr": "Chat",
+                  "imageUrl": "/images/articulation/chat.jpg"
+                },
+                {
+                  "word_fr": "Chien",
+                  "imageUrl": "/images/articulation/chien.jpg"
+                },
+                {
+                  "word_fr": "Cheval",
+                  "imageUrl": "/images/articulation/cheval.jpg"
+                },
+                {
+                  "word_fr": "Chapeau",
+                  "imageUrl": "/images/articulation/chapeau.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "PRODUCE_L",
+          "label_fr": "Produire le son /L/",
+          "activities": [
+            {
+              "id": "act_flashcards_L",
+              "title_fr": "Cartes /L/",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Nommez les images. La langue doit toucher le palais pour faire le /L/.",
+              "flashcards": [
+                {
+                  "word_fr": "Lune",
+                  "imageUrl": "/images/articulation/lune.jpg"
+                },
+                {
+                  "word_fr": "Livre",
+                  "imageUrl": "/images/articulation/livre.jpg"
+                },
+                {
+                  "word_fr": "Lait",
+                  "imageUrl": "/images/articulation/lait.jpg"
+                },
+                {
+                  "word_fr": "Lit",
+                  "imageUrl": "/images/articulation/lit.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "PRODUCE_P",
+          "label_fr": "Produire le son /P/ (souvent absent en arabe)",
+          "activities": [
+            {
+              "id": "act_flashcards_P",
+              "title_fr": "Cartes /P/",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Nommez les images en faisant exploser le son /P/ avec les lèvres (comme 'Papa').",
+              "flashcards": [
+                {
+                  "word_fr": "Papa",
+                  "imageUrl": "/images/articulation/papa.jpg"
+                },
+                {
+                  "word_fr": "Pomme",
+                  "imageUrl": "/images/articulation/pomme.jpg"
+                },
+                {
+                  "word_fr": "Poule",
+                  "imageUrl": "/images/articulation/poule.jpg"
+                },
+                {
+                  "word_fr": "Pied",
+                  "imageUrl": "/images/articulation/pied.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "PRODUCE_V",
+          "label_fr": "Produire le son /V/ (souvent absent en arabe)",
+          "activities": [
+            {
+              "id": "act_flashcards_V",
+              "title_fr": "Cartes /V/",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Nommez les images en mordant légèrement la lèvre inférieure pour faire vibrer le /V/.",
+              "flashcards": [
+                {
+                  "word_fr": "Vache",
+                  "imageUrl": "/images/articulation/vache.jpg"
+                },
+                {
+                  "word_fr": "Voiture",
+                  "imageUrl": "/images/articulation/voiture.jpg"
+                },
+                {
+                  "word_fr": "Vert",
+                  "imageUrl": "/images/articulation/vert.jpg"
+                },
+                {
+                  "word_fr": "Verre",
+                  "imageUrl": "/images/articulation/verre.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PHONOLOGY",
+      "label_fr": "Phonologie & Pré-lecture",
+      "skills": [
+        {
+          "id": "SYLLABLES",
+          "label_fr": "Conscience syllabique",
+          "activities": [
+            {
+              "id": "act_syllable_clap",
+              "title_fr": "Frapper les syllabes",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Dites un mot (ex: 'banane'). Demandez à l'enfant de frapper dans ses mains à chaque syllabe : ba-na-ne (3 tapes).",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/phonology/clap_syllables.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_syllable_count",
+              "title_fr": "Compter les syllabes",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Regardez l'image, écoutez le mot, et choisissez le bon nombre de syllabes (1, 2 ou 3).",
+              "gameConfig": {
+                "words_fr": [
+                  {
+                    "word": "Chat",
+                    "syllables": 1
+                  },
+                  {
+                    "word": "Bateau",
+                    "syllables": 2
+                  },
+                  {
+                    "word": "Papillon",
+                    "syllables": 3
+                  }
+                ]
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_syllable_worksheet",
+              "title_fr": "Fiche d'exercice : Syllabes",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la fiche. Demandez à l'enfant de découper les mots en syllabes et de les écrire dans les bonnes cases.",
+              "pdfUrl": "/pdfs/phonology/syllables_worksheet.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "RHYMES",
+          "label_fr": "Conscience des rimes",
+          "activities": [
+            {
+              "id": "act_rhyme_find",
+              "title_fr": "Trouver les rimes",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Demandez à l'enfant de trouver un mot qui rime avec 'chapeau' (ex: 'gâteau'). Faites-lui répéter les deux mots.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/phonology/rhyme_game.png"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_rhyme_match",
+              "title_fr": "Associer les rimes",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Trouvez les paires de mots qui riment ensemble (ex: 'Souris' et 'Tapis').",
+              "flashcards": [
+                {
+                  "word_fr": "Souris",
+                  "imageUrl": "/images/phonology/souris.jpg"
+                },
+                {
+                  "word_fr": "Tapis",
+                  "imageUrl": "/images/phonology/tapis.jpg"
+                },
+                {
+                  "word_fr": "Chapeau",
+                  "imageUrl": "/images/phonology/chapeau.jpg"
+                },
+                {
+                  "word_fr": "Gâteau",
+                  "imageUrl": "/images/phonology/gateau.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "FIRST_SOUND",
+          "label_fr": "Premier son des mots",
+          "activities": [
+            {
+              "id": "act_first_sound_identify",
+              "title_fr": "Quel est le premier son ?",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Regardez l'image et écoutez le mot. Choisissez le son par lequel le mot commence.",
+              "gameConfig": {
+                "words_fr": [
+                  {
+                    "word": "Maison",
+                    "firstSound": "M"
+                  },
+                  {
+                    "word": "Papa",
+                    "firstSound": "P"
+                  },
+                  {
+                    "word": "Ballon",
+                    "firstSound": "B"
+                  }
+                ]
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_first_sound_pdf",
+              "title_fr": "Fiche : Entourer le premier son",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la fiche. Demandez à l'enfant d'entourer la première lettre de chaque mot.",
+              "pdfUrl": "/pdfs/phonology/first_sound_worksheet.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "LETTER_RECOGNITION",
+          "label_fr": "Reconnaissance des lettres",
+          "activities": [
+            {
+              "id": "act_letter_hunt",
+              "title_fr": "Chasse aux lettres",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la page. Demandez à l'enfant d'entourer toutes les lettres 'R' qu'il trouve dans le texte.",
+              "pdfUrl": "/pdfs/phonology/letter_hunt_R.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_letter_formation",
+              "title_fr": "Former les lettres avec de la pâte à modeler",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Demandez à l'enfant de former la lettre 'R' avec de la pâte à modeler. Cela aide à mémoriser la forme par le toucher.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/phonology/playdough_letter.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "LANGUAGE",
+      "label_fr": "Langage oral",
+      "skills": [
+        {
+          "id": "VOCABULARY",
+          "label_fr": "Vocabulaire (Lexique)",
+          "activities": [
+            {
+              "id": "act_surprise_bag",
+              "title_fr": "Le Sachet Mystère",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Mettez 5 objets du quotidien dans un sac. L'enfant doit tirer un objet sans le regarder et le décrire (forme, couleur, utilité) avant de le nommer.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/language/surprise_bag.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_imagier_house",
+              "title_fr": "L'Imagier de la Maison",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Nommez chaque objet de la maison. Demandez à l'enfant de le montrer ou de le nommer à son tour.",
+              "flashcards": [
+                {
+                  "word_fr": "Table",
+                  "imageUrl": "/images/language/table.jpg"
+                },
+                {
+                  "word_fr": "Chaise",
+                  "imageUrl": "/images/language/chaise.jpg"
+                },
+                {
+                  "word_fr": "Lit",
+                  "imageUrl": "/images/language/lit.jpg"
+                },
+                {
+                  "word_fr": "Porte",
+                  "imageUrl": "/images/language/porte.jpg"
+                },
+                {
+                  "word_fr": "Fenêtre",
+                  "imageUrl": "/images/language/fenetre.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_category_sorting",
+              "title_fr": "Trier par catégorie (Fruits / Légumes)",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Glissez chaque image dans la bonne catégorie : Fruits ou Légumes.",
+              "gameConfig": {
+                "categories": [
+                  "Fruits",
+                  "Légumes"
+                ],
+                "items": [
+                  {
+                    "name": "Pomme",
+                    "category": "Fruits",
+                    "imageUrl": "/images/language/pomme.jpg"
+                  },
+                  {
+                    "name": "Carotte",
+                    "category": "Légumes",
+                    "imageUrl": "/images/language/carotte.jpg"
+                  },
+                  {
+                    "name": "Banane",
+                    "category": "Fruits",
+                    "imageUrl": "/images/language/banane.jpg"
+                  },
+                  {
+                    "name": "Tomate",
+                    "category": "Légumes",
+                    "imageUrl": "/images/language/tomate.jpg"
+                  }
+                ]
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_vocab_pdf",
+              "title_fr": "Fiche : Les vêtements",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la fiche. Demandez à l'enfant de colorier les vêtements et de les nommer.",
+              "pdfUrl": "/pdfs/language/vetements_worksheet.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "SYNTAX",
+          "label_fr": "Syntaxe & Phrases",
+          "activities": [
+            {
+              "id": "act_daily_describe",
+              "title_fr": "Décrire sa journée",
+              "layoutType": "DAILY_ROUTINE",
+              "instructions_fr": "Chaque soir au dîner, demandez à l'enfant de raconter sa journée en utilisant les mots de liaison : 'd'abord', 'ensuite', 'après', 'à la fin'.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/language/family_dinner.png"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_role_play",
+              "title_fr": "Jeu de rôle (La Marchande)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Jouez à la marchande avec des objets de la maison. Utilisez des phrases complètes : 'Bonjour, je voudrais acheter une pomme s'il vous plaît.'",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/language/role_play.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_sentence_builder",
+              "title_fr": "Construire une phrase",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Remettez les mots dans le bon ordre pour former une phrase correcte.",
+              "gameConfig": {
+                "sentences": [
+                  {
+                    "scrambled": [
+                      "mange",
+                      "Le",
+                      "chat",
+                      "poisson"
+                    ],
+                    "correct": "Le chat mange le poisson."
+                  },
+                  {
+                    "scrambled": [
+                      "joue",
+                      "Le",
+                      "ballon",
+                      "garçon",
+                      "au"
+                    ],
+                    "correct": "Le garçon joue au ballon."
+                  }
+                ]
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_plural_pdf",
+              "title_fr": "Fiche : Le singulier et le pluriel",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la fiche. Demandez à l'enfant de relier l'image au mot correct (un chat / des chats).",
+              "pdfUrl": "/pdfs/language/singulier_pluriel.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "COMPREHENSION",
+          "label_fr": "Compréhension orale",
+          "activities": [
+            {
+              "id": "act_story_questions",
+              "title_fr": "Lire une histoire et poser des questions",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Lisez une courte histoire à l'enfant. Posez ensuite des questions simples : 'Qui est dans l'histoire ?', 'Où va-t-il ?', 'Qu'est-ce qu'il fait ?'.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/language/story_reading.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_simon_says",
+              "title_fr": "Jacques a dit (consignes)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Donnez des consignes de plus en plus longues : 'Touche ton nez', 'Prends le livre rouge et mets-le sur la table'.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/language/simon_says.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "PRAGMATICS",
+          "label_fr": "Communication sociale (Pragmatique)",
+          "activities": [
+            {
+              "id": "act_emotion_faces",
+              "title_fr": "Reconnaître les émotions",
+              "layoutType": "FLASHCARDS",
+              "instructions_fr": "Regardez les visages et nommez l'émotion (content, triste, en colère, surpris).",
+              "flashcards": [
+                {
+                  "word_fr": "Content",
+                  "imageUrl": "/images/language/happy.jpg"
+                },
+                {
+                  "word_fr": "Triste",
+                  "imageUrl": "/images/language/sad.jpg"
+                },
+                {
+                  "word_fr": "En colère",
+                  "imageUrl": "/images/language/angry.jpg"
+                },
+                {
+                  "word_fr": "Surpris",
+                  "imageUrl": "/images/language/surprised.jpg"
+                }
+              ],
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_turn_taking",
+              "title_fr": "Apprendre à attendre son tour",
+              "layoutType": "DAILY_ROUTINE",
+              "instructions_fr": "Jouez à un jeu de société simple. Rappelez à l'enfant qu'il doit attendre son tour et écouter les autres.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/language/board_game.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FLUENCY",
+      "label_fr": "Fluence (Bégaiement)",
+      "skills": [
+        {
+          "id": "BREATHING_FOR_FLUENCY",
+          "label_fr": "Respiration et Souffle",
+          "activities": [
+            {
+              "id": "act_fluency_belly_breath",
+              "title_fr": "Respiration diaphragmatique (Ventre)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Allongez-vous ou asseyez-vous. Posez une main sur le ventre. Inspirez par le nez en gonflant le ventre, puis expirez lentement par la bouche en le dégonflant. Faites-le 5 fois avant de parler.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/fluency/belly_breathing.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "EASY_ONSET",
+          "label_fr": "Démarrage doux (Easy Onset)",
+          "activities": [
+            {
+              "id": "act_fluency_soft_start",
+              "title_fr": "Commencer les mots doucement",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Demandez à l'enfant de prononcer des mots en commençant par un souffle très doux, comme s'il chuchotait la première lettre (ex: 'Mmmmmaman' au lieu de 'Maman').",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/fluency/soft_onset.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_fluency_vowel_stretch",
+              "title_fr": "Étirer les voyelles",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Demandez à l'enfant d'étirer la première voyelle du mot (ex: 'Aaaaaami' au lieu de 'Ami'). Cela aide à passer le blocage initial.",
+              "media": {
+                "type": "AUDIO",
+                "url": "/media/fluency/vowel_stretch.mp3"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "RHYTHM_AND_PACING",
+          "label_fr": "Rythme et Ralentissement",
+          "activities": [
+            {
+              "id": "act_slow_reading",
+              "title_fr": "Lecture rythmée",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Lisez un court texte ensemble très lentement. Frappez doucement sur la table à chaque syllabe pour donner un rythme régulier.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/fluency/slow_reading.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_fluency_metronome",
+              "title_fr": "Parler avec un métronome",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Parlez en suivant le rythme du métronome. Dites un mot à chaque clic. Commencez lentement, puis accélérez un peu.",
+              "gameConfig": {
+                "bpm": 60,
+                "words_fr": [
+                  "Bonjour",
+                  "Je",
+                  "m'appelle",
+                  "Yassine"
+                ]
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "LIGHT_CONTACTS",
+          "label_fr": "Contacts légers",
+          "activities": [
+            {
+              "id": "act_fluency_light_touch",
+              "title_fr": "Toucher léger (consonnes)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Pour les sons comme /P/, /T/, /K/, demandez à l'enfant de les prononcer en touchant à peine l'air, sans forcer. Imaginez que vous touchez une bulle sans la faire éclater.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/fluency/light_contacts.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "DESENSITIZATION",
+          "label_fr": "Désensibilisation (Confiance)",
+          "activities": [
+            {
+              "id": "act_fluency_voluntary_stutter",
+              "title_fr": "Bégayer volontairement (Jeu de rôle)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Jouez à un jeu où vous bégayez exprès tous les deux. Cela aide l'enfant à perdre la peur de bégayer et à briser le cycle de l'évitement.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/fluency/playful_stutter.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_fluency_daily_log",
+              "title_fr": "Journal de bord du bégaiement",
+              "layoutType": "DAILY_ROUTINE",
+              "instructions_fr": "Chaque soir, notez ensemble un moment où l'enfant a bien parlé et un moment où il a bloqué. Discutez-en sans jugement.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/fluency/journal.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "VOICE",
+      "label_fr": "Voix",
+      "skills": [
+        {
+          "id": "VOCAL_WARMUP",
+          "label_fr": "Échauffement vocal",
+          "activities": [
+            {
+              "id": "act_vocal_warmup",
+              "title_fr": "Vocalises douces (Mmmm)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Fredonnez doucement 'mmmm' en variant la hauteur (du grave à l'aigu). Sentez les vibrations dans le visage. Faites-le pendant 2 minutes.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/voice/vocal_warmup.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_vocal_glissando",
+              "title_fr": "Glissando (Sirène)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Faites le bruit d'une sirène avec votre voix : montez lentement du grave vers l'aigu, puis redescendez. Gardez la bouche fermée ou sur 'ou'.",
+              "media": {
+                "type": "AUDIO",
+                "url": "/media/voice/glissando.mp3"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_vocal_lip_trill",
+              "title_fr": "Vibration des lèvres (Brrr)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Faites vibrer vos lèvres comme un cheval (brrrrr) en faisant varier la hauteur. Cela détend les lèvres et réchauffe la voix.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/voice/lip_trill.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "BREATHING_FOR_VOICE",
+          "label_fr": "Respiration pour la voix",
+          "activities": [
+            {
+              "id": "act_voice_diaphragm",
+              "title_fr": "Respiration diaphragmatique (Ventre)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Allongez-vous, posez une main sur le ventre. Inspirez par le nez (le ventre se gonfle), expirez doucement par la bouche (le ventre se dégonfle). Faites 5 répétitions.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/voice/diaphragm.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_voice_straw",
+              "title_fr": "Souffler dans une paille (vocalise)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Plongez une paille dans un verre d'eau. Soufflez doucement en faisant un son 'ou' pour créer des bulles régulières. Cela équilibre la pression de l'air.",
+              "media": {
+                "type": "VIDEO",
+                "url": "/media/voice/straw_phonation.mp4"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "RESONANCE",
+          "label_fr": "Résonance et Placement",
+          "activities": [
+            {
+              "id": "act_voice_humming",
+              "title_fr": "Résonance faciale (Humming)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Fredonnez 'mmmm' et concentrez-vous sur les vibrations dans le nez, les joues et le front. Ne forcez pas la gorge.",
+              "media": {
+                "type": "AUDIO",
+                "url": "/media/voice/humming.mp3"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_voice_ng_sound",
+              "title_fr": "Le son 'NG' (comme dans 'sing')",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Faites le son 'ng' (comme à la fin de 'camping'). Sentez où ça vibre dans votre nez et votre palais. Gardez la gorge détendue.",
+              "media": {
+                "type": "AUDIO",
+                "url": "/media/voice/ng_sound.mp3"
+              },
+              "assignmentConfig": {
+                "askRepetitions": true,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "VOCAL_HYGIENE",
+          "label_fr": "Hygiène vocale",
+          "activities": [
+            {
+              "id": "act_vocal_hygiene_water",
+              "title_fr": "Boire de l'eau régulièrement",
+              "layoutType": "DAILY_ROUTINE",
+              "instructions_fr": "Buvez au moins 1,5 litre d'eau par jour. Évitez les boissons très chaudes ou très froides qui irritent les cordes vocales.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/voice/water.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_vocal_hygiene_rest",
+              "title_fr": "Repos vocal (silence)",
+              "layoutType": "DAILY_ROUTINE",
+              "instructions_fr": "Évitez de parler fort ou de chuchoter. Faites des pauses de silence de 5 minutes plusieurs fois par jour, surtout si votre voix est fatiguée.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/voice/rest.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "WRITTEN_LANGUAGE",
+      "label_fr": "Langage écrit",
+      "skills": [
+        {
+          "id": "DECODING",
+          "label_fr": "Décodage & Lecture",
+          "activities": [
+            {
+              "id": "act_letter_hunt",
+              "title_fr": "Chasse aux lettres",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la page. Demandez à l'enfant d'entourer toutes les lettres 'R' qu'il trouve dans le texte.",
+              "pdfUrl": "/pdfs/written_language/letter_hunt_R.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_syllable_blending",
+              "title_fr": "Fusionner les syllabes",
+              "layoutType": "INTERACTIVE_GAME",
+              "instructions_fr": "Assemble les syllabes pour former un mot correct. Par exemple : 'PA' + 'PA' = 'PAPA'.",
+              "gameConfig": {
+                "pairs": [
+                  {
+                    "part1": "PA",
+                    "part2": "PA",
+                    "word": "PAPA"
+                  },
+                  {
+                    "part1": "CHA",
+                    "part2": "TEAU",
+                    "word": "CHATEAU"
+                  },
+                  {
+                    "part1": "BI",
+                    "part2": "CY",
+                    "word": "BICY"
+                  }
+                ]
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_reading_fluency",
+              "title_fr": "Lecture fluide (Chronométrée)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Lisez un court texte à voix haute. Chronométrez 1 minute et comptez combien de mots l'enfant a lus correctement.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/written_language/reading_timer.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "SPELLING",
+          "label_fr": "Orthographe",
+          "activities": [
+            {
+              "id": "act_spelling_dictation",
+              "title_fr": "Dictée de mots simples",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Dictez 5 mots simples à l'enfant (ex: 'chat', 'papa', 'maman'). Demandez-lui de les écrire sans regarder le modèle.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/written_language/dictation.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_spelling_missing_letter",
+              "title_fr": "Compléter le mot (lettre manquante)",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la fiche. Demandez à l'enfant d'écrire la lettre manquante pour compléter chaque mot (ex: 'CHAT' -> 'CH_T').",
+              "pdfUrl": "/pdfs/written_language/missing_letter.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "WRITING_MECHANICS",
+          "label_fr": "Graphisme & Écriture",
+          "activities": [
+            {
+              "id": "act_fine_motor",
+              "title_fr": "Motricité fine (Pâte à modeler)",
+              "layoutType": "GUIDED_EXERCISE",
+              "instructions_fr": "Demandez à l'enfant de former des lettres avec de la pâte à modeler. Cela renforce les muscles des doigts et aide à mémoriser la forme des lettres.",
+              "media": {
+                "type": "IMAGE",
+                "url": "/images/written_language/playdough_letters.jpg"
+              },
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            },
+            {
+              "id": "act_tracing_letters",
+              "title_fr": "Repasser sur les lettres (Pointillés)",
+              "layoutType": "PRINTABLE_WORKSHEET",
+              "instructions_fr": "Imprimez la fiche. Demandez à l'enfant de repasser sur les lettres en pointillés en suivant le sens de l'écriture.",
+              "pdfUrl": "/pdfs/written_language/tracing_letters.pdf",
+              "assignmentConfig": {
+                "askRepetitions": false,
+                "askNotes": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

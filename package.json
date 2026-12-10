@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "@react-pdf/renderer": "^4.9.1",
     "@tanstack/react-table": "^9.3.1",
     "@tidbcloud/prisma-adapter": "^6.17.0",
     "@tidbcloud/serverless": "^0.3.0",
@@ -21,6 +22,8 @@
     "lucide-react": "^1.71.0",
     "next": "16.4.6",
     "next-auth": "^5.0.0-beta.32",
+    "pusher": "^5.3.4",
+    "pusher-js": "^8.6.0",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",

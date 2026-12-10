@@ -19,12 +19,20 @@ export default async function ClinicWorkspaceLayout({ children, params }) {
   if (session.user.isPlatformOwner) redirect("/owner/dashboard");
 
   const context = await getClinicAccessContext(session.user.id, clinicSlug);
-  if (!context) forbidden();
+  if (!context) {
+    const firstClinicSlug = await findFirstClinicSlugForUser(session.user.id);
+    if (!firstClinicSlug) forbidden();
+    redirect(
+      `/${encodeURIComponent(firstClinicSlug)}/dashboard?access=clinic-unavailable`,
+    );
+  }
 
   if (session.user.clinicId !== context.clinic.id) {
     const firstClinicSlug = await findFirstClinicSlugForUser(session.user.id);
     if (!firstClinicSlug) forbidden();
-    redirect(`/${encodeURIComponent(firstClinicSlug)}/dashboard`);
+    redirect(
+      `/${encodeURIComponent(firstClinicSlug)}/dashboard?access=clinic-unavailable`,
+    );
   }
 
   if (!context.clinic.isActive) {
@@ -45,6 +53,7 @@ export default async function ClinicWorkspaceLayout({ children, params }) {
       nav={nav}
       title={context.clinic.name}
       user={{ ...session.user, role: context.role }}
+      clinicId={context.clinic.id}
       permissions={permissions}
     >
       {children}

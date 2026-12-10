@@ -30,10 +30,14 @@ export class ApiRequestError extends Error {
 export async function apiRequest(url, options) {
   let response;
   try {
+    const isFormData =
+      typeof FormData !== "undefined" && options?.body instanceof FormData;
     response = await fetch(url, {
       ...options,
       headers: {
-        ...(options?.body ? { "Content-Type": "application/json" } : {}),
+        ...(options?.body && !isFormData
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...options?.headers,
       },
     });
@@ -52,7 +56,7 @@ export async function apiRequest(url, options) {
       .join(" ");
     throw new ApiRequestError(
       [
-        payload.error ?? `La requête a échoué (${response.status}).`,
+        payload.message ?? payload.error ?? `La requête a échoué (${response.status}).`,
         fieldSummary,
         ...(payload.details?.formErrors ?? []),
       ]
@@ -165,7 +169,7 @@ export function Modal({ title, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-surface p-6 text-fg shadow-xl"
+        className="max-h-[90vh] w-full max-w-[95vw] overflow-y-auto rounded-xl bg-surface p-4 text-fg shadow-xl sm:max-w-xl sm:p-6"
       >
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -194,6 +198,7 @@ export function ConfirmDialog({
   onCancel,
   isLoading = false,
 }) {
+  const ConfirmIcon = variant === "destructive" ? TriangleAlert : variant === "success" ? CheckCircle2 : Check;
   return (
     <Modal title={title} onClose={() => !isLoading && onCancel()}>
       <div className="space-y-5">
@@ -215,7 +220,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
           >
             {isLoading && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-            {!isLoading && <Check aria-hidden="true" />}
+            {!isLoading && <ConfirmIcon aria-hidden="true" />}
             {confirmLabel}
           </Button>
         </div>

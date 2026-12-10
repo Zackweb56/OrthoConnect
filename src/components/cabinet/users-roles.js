@@ -36,7 +36,8 @@ const emptyUserForm = { name: "", email: "", role: "", password: "" };
 const emptyRoleForm = { name: "", permissionIds: [] };
 const pageSize = 10;
 
-export function UsersRolesManagement({ permissions, currentUserId }) {
+export function UsersRolesManagement({ clinicSlug, permissions, currentUserId }) {
+  const base = `/api/clinic/${encodeURIComponent(clinicSlug)}`;
   const [users, setUsers] = useState([]);
   const [userRoles, setUserRoles] = useState([]);
   const [userTotal, setUserTotal] = useState(0);
@@ -78,9 +79,9 @@ export function UsersRolesManagement({ permissions, currentUserId }) {
     if (userRoleFilter) userQuery.set("role", userRoleFilter);
 
     const requests = [
-      apiRequest(`/api/cabinet/users?${userQuery}`),
+      apiRequest(`${base}/users?${userQuery}`),
       permissions.canViewRoles
-        ? apiRequest("/api/cabinet/roles")
+        ? apiRequest(`${base}/roles`)
         : Promise.resolve({ roles: [], permissions: [] }),
     ];
     Promise.all(requests)
@@ -104,6 +105,7 @@ export function UsersRolesManagement({ permissions, currentUserId }) {
       active = false;
     };
   }, [
+    base,
     permissions.canViewRoles,
     refresh,
     statusFilter,
@@ -146,13 +148,13 @@ export function UsersRolesManagement({ permissions, currentUserId }) {
     setIsSaving(true);
     try {
       if (userDialog.mode === "create") {
-        await apiRequest("/api/cabinet/users", {
+        await apiRequest(`${base}/users`, {
           method: "POST",
           body: JSON.stringify(userForm),
         });
         notifyToast("L’utilisateur a été invité.");
       } else {
-        await apiRequest(`/api/cabinet/users/${userDialog.user.id}`, {
+        await apiRequest(`${base}/users/${userDialog.user.id}`, {
           method: "PATCH",
           body: JSON.stringify({
             name: userForm.name,
@@ -184,7 +186,7 @@ export function UsersRolesManagement({ permissions, currentUserId }) {
     setError("");
     setUpdatingUserId(user.id);
     try {
-      await apiRequest(`/api/cabinet/users/${user.id}`, {
+      await apiRequest(`${base}/users/${user.id}`, {
         method: "PATCH",
         body: JSON.stringify({ isActive: !user.isActive }),
       });
@@ -229,8 +231,8 @@ export function UsersRolesManagement({ permissions, currentUserId }) {
       const isEditing = roleDialog.mode === "edit";
       await apiRequest(
         isEditing
-          ? `/api/cabinet/roles/${roleDialog.role.id}`
-          : "/api/cabinet/roles",
+          ? `${base}/roles/${roleDialog.role.id}`
+          : `${base}/roles`,
         {
           method: isEditing ? "PATCH" : "POST",
           body: JSON.stringify(roleForm),
@@ -256,8 +258,8 @@ export function UsersRolesManagement({ permissions, currentUserId }) {
     try {
       const endpoint =
         pendingDelete.type === "user"
-          ? `/api/cabinet/users/${pendingDelete.item.id}`
-          : `/api/cabinet/roles/${pendingDelete.item.id}`;
+          ? `${base}/users/${pendingDelete.item.id}`
+          : `${base}/roles/${pendingDelete.item.id}`;
       await apiRequest(endpoint, { method: "DELETE" });
       notifyToast(
         pendingDelete.type === "user"
@@ -1010,8 +1012,18 @@ function roleLabel(role) {
 }
 
 function permissionGroupLabel(group) {
-  const labels = { Users: "Utilisateurs", Roles: "Rôles", Clinic: "Cabinet" };
-  return labels[group] ?? "Autres permissions";
+  const labels = {
+    Users: "Utilisateurs",
+    Roles: "Rôles",
+    Clinic: "Cabinet",
+    Patients: "Patients",
+    Appointments: "Rendez-vous",
+    Sessions: "Séances",
+    "Session notes": "Notes de séance",
+    "Waiting list": "Salle d’attente",
+    "Therapy plans": "Plans thérapeutiques",
+  };
+  return labels[group] ?? humanizePermissionKey(group);
 }
 
 function permissionLabel(permission) {
@@ -1024,6 +1036,44 @@ function permissionLabel(permission) {
     "roles.manage": "Gérer les rôles",
     "clinic.view": "Consulter le profil du cabinet",
     "clinic.update": "Modifier le profil du cabinet",
+    "patients.view": "Consulter les patients",
+    "patients.create": "Créer des patients",
+    "patients.update": "Modifier les patients et leurs dossiers",
+    "patients.delete": "Supprimer les patients",
+    "patients.documents.view": "Consulter les documents des patients",
+    "patients.documents.upload": "Ajouter des documents aux dossiers patients",
+    "patients.documents.delete": "Supprimer les documents des patients",
+    "appointments.view": "Consulter les rendez-vous",
+    "appointments.create": "Créer des rendez-vous",
+    "appointments.update": "Modifier les rendez-vous",
+    "appointments.cancel": "Annuler les rendez-vous",
+    "appointments.check_in": "Enregistrer l’arrivée des patients",
+    "appointments.mark_no_show": "Marquer les patients absents",
+    "sessions.view": "Consulter les séances",
+    "sessions.create": "Démarrer des séances",
+    "sessions.update": "Modifier les séances",
+    "sessions.complete": "Terminer les séances",
+    "session_notes.view": "Consulter les notes de séance",
+    "session_notes.create": "Ajouter des notes de séance",
+    "session_notes.update": "Modifier les notes de séance",
+    "session_notes.delete": "Supprimer les notes de séance",
+    "waiting_list.view": "Consulter la salle d’attente",
+    "waiting_list.create": "Enregistrer des patients en salle d’attente",
+    "waiting_list.call": "Appeler les patients en attente",
+    "waiting_list.cancel": "Retirer des patients de la salle d’attente",
+    "therapy_plans.view": "Consulter les plans thérapeutiques",
+    "therapy_plans.create": "Créer des plans thérapeutiques",
+    "therapy_plans.update": "Modifier les plans thérapeutiques",
+    "therapy_plans.delete": "Supprimer les plans thérapeutiques",
+    "therapy_goals.manage": "Gérer les objectifs thérapeutiques",
   };
-  return labels[permission] ?? "Permission";
+  return labels[permission] ?? humanizePermissionKey(permission);
+}
+
+function humanizePermissionKey(value) {
+  return String(value ?? "")
+    .replace(/[._]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase("fr")) || "Permission non libellée";
 }

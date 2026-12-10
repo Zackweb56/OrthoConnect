@@ -36,6 +36,8 @@ export function FamilyShell({ children }) {
             alt="OrthoConnect"
             width={220}
             height={44}
+            className="h-auto w-auto"
+            style={{ width: "auto", height: "auto" }}
           />
         </Link>
         <DropdownMenu>

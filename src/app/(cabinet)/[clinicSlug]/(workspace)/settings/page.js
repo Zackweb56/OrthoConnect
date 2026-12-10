@@ -2,19 +2,24 @@ import { auth } from "../../../../../../auth";
 import Link from "next/link";
 import { AccountSettings } from "@/components/cabinet/account-settings";
 import { ClinicSettings } from "@/components/cabinet/clinic-settings";
+import { ClinicalSettings } from "@/components/cabinet/clinical-settings";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionPermissions } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 
 export const instant = false;
 
-export default async function SettingsPage({ searchParams }) {
+export default async function SettingsPage({ params, searchParams }) {
+  const { clinicSlug } = await params;
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const permissions = await getSessionPermissions(session, prisma);
   const canViewClinic = permissions.includes("clinic.view");
   const sections = [
     ...(canViewClinic ? [{ id: "clinic", label: "Profil du cabinet" }] : []),
+    ...(permissions.includes("clinical_references.view")
+      ? [{ id: "clinical", label: "Référentiel clinique" }]
+      : []),
     { id: "account", label: "Mon profil" },
   ];
   const requestedSection = (await searchParams)?.section;
@@ -52,9 +57,18 @@ export default async function SettingsPage({ searchParams }) {
         </nav>
         <div className="min-w-0">
           {activeSection === "clinic" ? (
-            <ClinicSettings canUpdate={permissions.includes("clinic.update")} />
+            <ClinicSettings
+              clinicSlug={clinicSlug}
+              canUpdate={permissions.includes("clinic.update")}
+            />
+          ) : activeSection === "clinical" ? (
+            <ClinicalSettings
+              clinicSlug={clinicSlug}
+              clinicId={session.user.clinicId}
+              canManage={permissions.includes("clinical_references.manage")}
+            />
           ) : (
-            <AccountSettings />
+            <AccountSettings clinicSlug={clinicSlug} />
           )}
         </div>
       </div>

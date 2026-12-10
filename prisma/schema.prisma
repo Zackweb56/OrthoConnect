@@ -1,5 +1,5 @@
 generator client {
-  provider        = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -21,31 +21,65 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  clinicUsers ClinicUser[]
+  clinicUsers                ClinicUser[]
+  uploadedPatientDocuments   PatientDocument[]
+  appointmentsCreated        Appointment[]         @relation("AppointmentCreatedBy")
+  appointmentsCancelled      Appointment[]         @relation("AppointmentCancelledBy")
+  sessionNotes               SessionNote[]
+  assessmentsCreated         Assessment[]          @relation("AssessmentCreatedBy")
+  assessmentsUpdated         Assessment[]          @relation("AssessmentUpdatedBy")
+  findingsRecorded           AssessmentFinding[]
+  diagnosesRecorded          AssessmentDiagnosis[]
+  clinicalDocumentsFinalized ClinicalDocument[]    @relation("ClinicalDocumentFinalizedBy")
+  therapyPlansCreated        TherapyPlan[]         @relation("TherapyPlanCreatedBy")
+  therapyPlansDeleted        TherapyPlan[]         @relation("TherapyPlanDeletedBy")
+  therapyPlanRevisions       TherapyPlanRevision[]
+  patientPackagesPurchased   PatientPackage[]      @relation("PatientPackagePurchasedBy")
+  packageTransactionsRecorded PackageTransaction[]  @relation("PackageTransactionRecordedBy")
+  patientPaymentsRecorded    PatientPayment[]      @relation("PatientPaymentRecordedBy")
+  activityAssignmentsAssigned ActivityAssignment[] @relation("ActivityAssignmentAssignedBy")
+  activityAttemptsRecorded    ActivityAttempt[]     @relation("ActivityAttemptRecordedBy")
 
   @@map("users")
 }
 
 model Clinic {
-  id           String    @id @default(cuid())
-  name         String
-  slug         String    @unique
-  logoPath     String?   @map("logo_path")
-  phone        String?
-  email        String?
-  address      String?
-  city         String?
-  timezone     String    @default("Africa/Casablanca")
-  openingHours Json?     @map("opening_hours")
-  isActive     Boolean   @default(true) @map("is_active")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime? @map("deleted_at")
+  id                String    @id @default(cuid())
+  name              String
+  slug              String    @unique
+  logoPath          String?   @map("logo_path")
+  phone             String?
+  email             String?
+  address           String?
+  city              String?
+  timezone          String    @default("Africa/Casablanca")
+  openingHours      Json?     @map("opening_hours")
+  specialistReadyAt DateTime? @map("specialist_ready_at")
+  isActive          Boolean   @default(true) @map("is_active")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
 
-  subscriptions Subscription[]
-  payments      Payment[]
-  users         ClinicUser[]
-  roles         Role[]
+  subscriptions        Subscription[]
+  payments             Payment[]
+  users                ClinicUser[]
+  roles                Role[]
+  guardians            Guardian[]
+  patients             Patient[]
+  patientDocuments     PatientDocument[]
+  appointments         Appointment[]
+  sessions             Session[]
+  waitingPatients      WaitingPatient[]
+  clinicalDomains      ClinicalDomain[]
+  clinicalDifficulties ClinicalDifficulty[]
+  clinicalSkills       ClinicalSkill[]
+  assessments          Assessment[]
+  clinicalDocuments    ClinicalDocument[]
+  therapyPlans         TherapyPlan[]
+  therapyPackages      TherapyPackage[]
+  patientPackages      PatientPackage[]
+  patientPayments      PatientPayment[]
+  activityAssignments  ActivityAssignment[]
 
   @@map("clinics")
 }
@@ -68,12 +102,12 @@ model ClinicUser {
 }
 
 model Role {
-  id              String           @id @default(cuid())
-  name            String
-  isSystem        Boolean          @default(false) @map("is_system")
-  clinicId        String?          @map("clinic_id")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
+  id        String   @id @default(cuid())
+  name      String
+  isSystem  Boolean  @default(false) @map("is_system")
+  clinicId  String?  @map("clinic_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   clinic          Clinic?          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   rolePermissions RolePermission[]
@@ -93,11 +127,11 @@ model Permission {
 }
 
 model RolePermission {
-  roleId       String     @map("role_id")
-  permissionId String     @map("permission_id")
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
 
-  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
   @@index([permissionId])
@@ -145,7 +179,7 @@ model Payment {
   subscriptionId String    @map("subscription_id")
   amount         Decimal   @db.Decimal(10, 2)
   currency       String    @default("MAD")
-  status          String    // 'pending' | 'paid' | 'failed'
+  status         String // 'pending' | 'paid' | 'failed'
   method         String? // 'cash' | 'bank_transfer' | null while pending
   reference      String?
   paidAt         DateTime? @map("paid_at")
@@ -160,4 +194,873 @@ model Payment {
   subscription Subscription @relation(fields: [subscriptionId], references: [id])
 
   @@map("payments")
+}
+
+model Guardian {
+  id             String  @id @default(cuid())
+  clinicId       String  @map("clinic_id")
+  firstName      String  @map("first_name")
+  lastName       String  @map("last_name")
+  relationship   String?
+  phonePrimary   String  @map("phone_primary")
+  phoneSecondary String? @map("phone_secondary")
+  email          String?
+  address        String?
+  notes          String? @db.Text
+
+  patients Patient[]
+  auth     GuardianAuth?
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+
+  @@index([clinicId])
+  @@index([clinicId, phonePrimary])
+  @@index([clinicId, lastName, firstName])
+  @@map("guardians")
+}
+
+model Patient {
+  id              String        @id @default(cuid())
+  clinicId        String        @map("clinic_id")
+  guardianId      String        @map("guardian_id")
+  patientCode     String        @map("patient_code")
+  firstName       String        @map("first_name")
+  lastName        String        @map("last_name")
+  gender          Gender?
+  birthDate       DateTime?     @map("birth_date")
+  birthDateApprox Boolean       @default(false) @map("birth_date_approx")
+  status          PatientStatus @default(ACTIVE)
+  notes           String?       @db.Text
+
+  guardian          Guardian               @relation(fields: [guardianId], references: [id])
+  clinic            Clinic                 @relation(fields: [clinicId], references: [id])
+  medicalProfile    PatientMedicalProfile?
+  documents         PatientDocument[]
+  appointments      Appointment[]
+  sessions          Session[]
+  waitingPatients   WaitingPatient[]
+  assessments       Assessment[]
+  clinicalDocuments ClinicalDocument[]
+  therapyPlans      TherapyPlan[]
+  patientPackages   PatientPackage[]
+  patientPayments   PatientPayment[]
+  activityAssignments ActivityAssignment[]
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@unique([clinicId, patientCode])
+  @@index([clinicId])
+  @@index([clinicId, guardianId])
+  @@index([clinicId, status])
+  @@index([clinicId, lastName, firstName])
+  @@map("patients")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum PatientStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+model PatientMedicalProfile {
+  id                 String  @id @default(cuid())
+  patientId          String  @unique @map("patient_id")
+  medicalHistory     String? @map("medical_history") @db.Text
+  surgicalHistory    String? @map("surgical_history") @db.Text
+  familyHistory      String? @map("family_history") @db.Text
+  developmentHistory String? @map("development_history") @db.Text
+  currentMedications String? @map("current_medications") @db.Text
+  allergies          String? @db.Text
+  referralSource     String? @map("referral_source")
+  referringDoctor    String? @map("referring_doctor")
+  freeTextNotes      String? @map("free_text_notes") @db.Text
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("patient_medical_profiles")
+}
+
+model PatientDocument {
+  id                String       @id @default(cuid())
+  clinicId          String       @map("clinic_id")
+  patientId         String       @map("patient_id")
+  uploadedById      String       @map("uploaded_by_id")
+  kind              DocumentKind
+  fileName          String       @map("file_name")
+  mimeType          String       @map("mime_type")
+  storageKey        String       @map("storage_key")
+  sizeBytes         Int          @map("size_bytes")
+  visibleToGuardian Boolean      @default(false) @map("visible_to_guardian")
+  notes             String?      @db.Text
+
+  patient    Patient @relation(fields: [patientId], references: [id])
+  clinic     Clinic  @relation(fields: [clinicId], references: [id])
+  uploadedBy User    @relation(fields: [uploadedById], references: [id])
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId])
+  @@index([patientId])
+  @@map("patient_documents")
+}
+
+enum DocumentKind {
+  MEDICAL_REPORT
+  SCHOOL_REPORT
+  AUDIOGRAM
+  IMAGING
+  CONSENT
+  OTHER
+}
+
+model Appointment {
+  id                 String            @id @default(cuid())
+  clinicId           String            @map("clinic_id")
+  patientId          String            @map("patient_id")
+  startAt            DateTime          @map("start_at")
+  endAt              DateTime          @map("end_at")
+  durationMinutes    Int               @map("duration_minutes")
+  status             AppointmentStatus @default(SCHEDULED)
+  type               AppointmentType
+  source             AppointmentSource @default(PHONE)
+  notes              String?           @db.Text
+  cancellationReason String?           @map("cancellation_reason") @db.Text
+  cancelledById      String?           @map("cancelled_by_id")
+  reminderSentAt     DateTime?         @map("reminder_sent_at")
+  createdById        String            @map("created_by_id")
+
+  patient      Patient         @relation(fields: [patientId], references: [id])
+  clinic       Clinic          @relation(fields: [clinicId], references: [id])
+  cancelledBy  User?           @relation("AppointmentCancelledBy", fields: [cancelledById], references: [id])
+  createdBy    User            @relation("AppointmentCreatedBy", fields: [createdById], references: [id])
+  sessions     Session[]
+  waitingEntry WaitingPatient?
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId, startAt])
+  @@index([clinicId, status])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+  RESCHEDULED
+}
+
+enum AppointmentType {
+  INITIAL_CONSULTATION
+  ASSESSMENT_SESSION
+  THERAPY_SESSION
+  FOLLOW_UP
+  OTHER
+}
+
+enum AppointmentSource {
+  PHONE
+  WALK_IN
+  PORTAL
+  REFERRAL
+  OTHER
+}
+
+model Session {
+  id              String        @id @default(cuid())
+  clinicId        String        @map("clinic_id")
+  patientId       String        @map("patient_id")
+  appointmentId   String?       @map("appointment_id")
+  patientPackageId String?      @map("patient_package_id")
+  startedAt       DateTime      @map("started_at")
+  endedAt         DateTime?     @map("ended_at")
+  durationMinutes Int?          @map("duration_minutes")
+  kind            SessionKind
+  status          SessionStatus @default(IN_PROGRESS)
+  billable        Boolean       @default(true)
+  notes           String?       @db.Text
+
+  patient           Patient            @relation(fields: [patientId], references: [id])
+  appointment       Appointment?       @relation(fields: [appointmentId], references: [id])
+  patientPackage    PatientPackage?    @relation(fields: [patientPackageId], references: [id])
+  clinic            Clinic             @relation(fields: [clinicId], references: [id])
+  sessionNotes      SessionNote[]
+  waitingEntry      WaitingPatient?
+  assessmentSession AssessmentSession?
+  packageTransactions PackageTransaction[]
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId, startedAt])
+  @@index([patientId])
+  @@index([appointmentId])
+  @@index([patientPackageId])
+  @@map("sessions")
+}
+
+enum SessionKind {
+  ASSESSMENT
+  THERAPY
+  CONSULTATION
+  OTHER
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  INTERRUPTED
+}
+
+model SessionNote {
+  id                String  @id @default(cuid())
+  sessionId         String  @map("session_id")
+  authorId          String  @map("author_id")
+  content           String  @db.Text
+  visibleToGuardian Boolean @default(false) @map("visible_to_guardian")
+
+  session Session @relation(fields: [sessionId], references: [id])
+  author  User    @relation(fields: [authorId], references: [id])
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([sessionId])
+  @@map("session_notes")
+}
+
+model WaitingPatient {
+  id            String        @id @default(cuid())
+  clinicId      String        @map("clinic_id")
+  patientId     String        @map("patient_id")
+  arrivedAt     DateTime      @default(now()) @map("arrived_at")
+  status        WaitingStatus @default(WAITING)
+  notes         String?       @db.Text
+  calledAt      DateTime?     @map("called_at")
+  sessionId     String?       @unique @map("session_id")
+  appointmentId String?       @unique @map("appointment_id")
+
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  clinic      Clinic       @relation(fields: [clinicId], references: [id])
+  session     Session?     @relation(fields: [sessionId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  @@index([clinicId, status, arrivedAt])
+  @@index([patientId])
+  @@map("waiting_patients")
+}
+
+enum WaitingStatus {
+  WAITING
+  CALLED
+  DONE
+  CANCELLED
+}
+
+model ClinicalDomain {
+  id        String   @id @default(cuid())
+  clinicId  String?  @map("clinic_id")
+  code      String
+  label     String
+  order     Int      @default(0)
+  isActive  Boolean  @default(true) @map("is_active")
+  isSystem  Boolean  @default(false) @map("is_system")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  clinic       Clinic?              @relation(fields: [clinicId], references: [id])
+  difficulties ClinicalDifficulty[]
+  skills       ClinicalSkill[]
+  findings     AssessmentFinding[]
+
+  @@unique([clinicId, code])
+  @@map("clinical_domains")
+}
+
+model ClinicalDifficulty {
+  id        String   @id @default(cuid())
+  clinicId  String?  @map("clinic_id")
+  domainId  String?  @map("domain_id")
+  code      String
+  label     String
+  isActive  Boolean  @default(true) @map("is_active")
+  isSystem  Boolean  @default(false) @map("is_system")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  clinic       Clinic?             @relation(fields: [clinicId], references: [id])
+  domain       ClinicalDomain?     @relation(fields: [domainId], references: [id])
+  findings     AssessmentFinding[]
+  therapyGoals TherapyGoal[]
+
+  @@unique([clinicId, code])
+  @@map("clinical_difficulties")
+}
+
+model ClinicalSkill {
+  id        String   @id @default(cuid())
+  clinicId  String?  @map("clinic_id")
+  domainId  String?  @map("domain_id")
+  code      String
+  label     String
+  isActive  Boolean  @default(true) @map("is_active")
+  isSystem  Boolean  @default(false) @map("is_system")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  clinic       Clinic?             @relation(fields: [clinicId], references: [id])
+  domain       ClinicalDomain?     @relation(fields: [domainId], references: [id])
+  findings     AssessmentFinding[]
+  therapyGoals TherapyGoal[]
+
+  @@unique([clinicId, code])
+  @@map("clinical_skills")
+}
+
+model Assessment {
+  id           String           @id @default(cuid())
+  clinicId     String           @map("clinic_id")
+  patientId    String           @map("patient_id")
+  title        String?
+  motif        String?
+  status       AssessmentStatus @default(DRAFT)
+  startedAt    DateTime         @default(now()) @map("started_at")
+  finalizedAt  DateTime?        @map("finalized_at")
+  cancelledAt  DateTime?        @map("cancelled_at")
+  cancelReason String?          @map("cancel_reason")
+  createdById  String           @map("created_by_id")
+  updatedById  String?          @map("updated_by_id")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  deletedAt    DateTime?        @map("deleted_at")
+  deletedById  String?          @map("deleted_by_id")
+
+  clinic       Clinic                @relation(fields: [clinicId], references: [id])
+  patient      Patient               @relation(fields: [patientId], references: [id])
+  createdBy    User                  @relation("AssessmentCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?                 @relation("AssessmentUpdatedBy", fields: [updatedById], references: [id])
+  sessions     AssessmentSession[]
+  sections     AssessmentSection[]
+  tests        AssessmentTest[]
+  findings     AssessmentFinding[]
+  diagnoses    AssessmentDiagnosis[]
+  documents    ClinicalDocument[]
+  therapyPlans TherapyPlan[]
+
+  @@index([clinicId, patientId])
+  @@map("assessments")
+}
+
+enum AssessmentStatus {
+  DRAFT
+  IN_PROGRESS
+  AWAITING_INFORMATION
+  ANALYSIS
+  FINALIZED
+  CANCELLED
+}
+
+model AssessmentSession {
+  id           String      @id @default(cuid())
+  assessmentId String      @map("assessment_id")
+  sessionId    String      @unique @map("session_id")
+  role         SessionRole @default(TESTING)
+  order        Int         @default(0)
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id])
+  session    Session    @relation(fields: [sessionId], references: [id])
+
+  @@unique([assessmentId, sessionId])
+  @@map("assessment_sessions")
+}
+
+enum SessionRole {
+  INITIAL_INTERVIEW
+  TESTING
+  OBSERVATION
+  FOLLOW_UP
+  OTHER
+}
+
+model AssessmentSection {
+  id           String      @id @default(cuid())
+  assessmentId String      @map("assessment_id")
+  title        String
+  content      String      @db.Text
+  order        Int         @default(0)
+  type         SectionType @default(TEXT)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  assessment Assessment          @relation(fields: [assessmentId], references: [id])
+  findings   AssessmentFinding[]
+
+  @@map("assessment_sections")
+}
+
+enum SectionType {
+  TEXT
+  TABLE
+  TESTS
+  FINDINGS
+  CONCLUSION
+}
+
+model AssessmentTest {
+  id             String    @id @default(cuid())
+  assessmentId   String    @map("assessment_id")
+  name           String
+  administeredAt DateTime? @map("administered_at")
+  score          String?
+  scoreUnit      String?   @map("score_unit")
+  rawResult      String?   @map("raw_result") @db.Text
+  interpretation String?   @db.Text
+  notes          String?   @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id])
+
+  @@map("assessment_tests")
+}
+
+model AssessmentFinding {
+  id             String         @id @default(cuid())
+  assessmentId   String         @map("assessment_id")
+  sectionId      String?        @map("section_id")
+  findingType    FindingType    @default(DIFFICULTY)
+  domainId       String?        @map("domain_id")
+  difficultyId   String?        @map("difficulty_id")
+  skillId        String?        @map("skill_id")
+  freeText       String         @map("free_text") @db.Text
+  clinicalStatus ClinicalStatus @default(HYPOTHESIS)
+  severity       Severity?
+  recordedById   String         @map("recorded_by_id")
+  recordedAt     DateTime       @default(now()) @map("recorded_at")
+
+  assessment Assessment          @relation(fields: [assessmentId], references: [id])
+  section    AssessmentSection?  @relation(fields: [sectionId], references: [id])
+  domain     ClinicalDomain?     @relation(fields: [domainId], references: [id])
+  difficulty ClinicalDifficulty? @relation(fields: [difficultyId], references: [id])
+  skill      ClinicalSkill?      @relation(fields: [skillId], references: [id])
+  recordedBy User                @relation(fields: [recordedById], references: [id])
+
+  @@map("assessment_findings")
+}
+
+enum FindingType {
+  DIFFICULTY
+  STRENGTH
+  OBSERVATION
+}
+
+enum ClinicalStatus {
+  HYPOTHESIS
+  CONFIRMED
+  RULED_OUT
+  UNDETERMINED
+}
+
+enum Severity {
+  MILD
+  MODERATE
+  SEVERE
+  UNSPECIFIED
+}
+
+model AssessmentDiagnosis {
+  id               String         @id @default(cuid())
+  assessmentId     String         @map("assessment_id")
+  diagnosisCode    String?        @map("diagnosis_code")
+  diagnosisLabel   String         @map("diagnosis_label")
+  clinicalStatus   ClinicalStatus @default(HYPOTHESIS) @map("clinical_status")
+  rationale        String?        @db.Text
+  requiresReferral Boolean        @default(false) @map("requires_referral")
+  referralTo       String?        @map("referral_to")
+  recordedById     String         @map("recorded_by_id")
+  recordedAt       DateTime       @default(now()) @map("recorded_at")
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id])
+  recordedBy User       @relation(fields: [recordedById], references: [id])
+
+  @@map("assessment_diagnoses")
+}
+
+model ClinicalDocument {
+  id                String         @id @default(cuid())
+  clinicId          String         @map("clinic_id")
+  patientId         String         @map("patient_id")
+  assessmentId      String?        @map("assessment_id")
+  kind              DocumentType   @default(ASSESSMENT_REPORT)
+  title             String
+  status            DocumentStatus @default(DRAFT)
+  currentVersionId  String?        @map("current_version_id")
+  visibleToGuardian Boolean        @default(false) @map("visible_to_guardian")
+  finalizedById     String?        @map("finalized_by_id")
+  finalizedAt       DateTime?      @map("finalized_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  deletedAt         DateTime?      @map("deleted_at")
+  deletedById       String?        @map("deleted_by_id")
+
+  clinic      Clinic                    @relation(fields: [clinicId], references: [id])
+  patient     Patient                   @relation(fields: [patientId], references: [id])
+  assessment  Assessment?               @relation(fields: [assessmentId], references: [id])
+  finalizedBy User?                     @relation("ClinicalDocumentFinalizedBy", fields: [finalizedById], references: [id])
+  versions    ClinicalDocumentVersion[]
+
+  @@map("clinical_documents")
+}
+
+enum DocumentType {
+  ASSESSMENT_REPORT
+  PROGRESS_REPORT
+  REFERRAL_LETTER
+  SCHOOL_NOTE
+  PRESCRIPTION
+  OTHER
+}
+
+enum DocumentStatus {
+  DRAFT
+  FINALIZED
+  AMENDED
+  SUPERSEDED
+}
+
+model ClinicalDocumentVersion {
+  id             String   @id @default(cuid())
+  documentId     String   @map("document_id")
+  versionNumber  Int      @map("version_number")
+  contentJson    Json     @map("content_json")
+  renderedPdfKey String?  @map("rendered_pdf_key")
+  createdById    String   @map("created_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  document ClinicalDocument @relation(fields: [documentId], references: [id])
+
+  @@unique([documentId, versionNumber])
+  @@map("clinical_document_versions")
+}
+
+model TherapyGoal {
+  id            String            @id @default(cuid())
+  therapyPlanId String            @map("therapy_plan_id")
+  title         String
+  description   String?           @db.Text
+  status        TherapyGoalStatus @default(NOT_STARTED)
+  targetDate    DateTime?         @map("target_date")
+  difficultyId  String?           @map("difficulty_id")
+  skillId       String?           @map("skill_id")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  therapyPlan TherapyPlan         @relation(fields: [therapyPlanId], references: [id])
+  difficulty  ClinicalDifficulty? @relation(fields: [difficultyId], references: [id])
+  skill       ClinicalSkill?      @relation(fields: [skillId], references: [id])
+  activityAssignments ActivityAssignment[]
+
+  @@index([therapyPlanId])
+  @@map("therapy_goals")
+}
+
+model TherapyPlan {
+  id           String            @id @default(cuid())
+  clinicId     String            @map("clinic_id")
+  patientId    String            @map("patient_id")
+  assessmentId String?           @map("assessment_id")
+  title        String
+  status       TherapyPlanStatus @default(DRAFT)
+  startDate    DateTime?         @map("start_date")
+  endDate      DateTime?         @map("end_date")
+  summary      String?           @db.Text
+  changeReason String?           @map("change_reason") @db.Text
+  createdById  String            @map("created_by_id")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  deletedAt    DateTime?         @map("deleted_at")
+  deletedById  String?           @map("deleted_by_id")
+
+  clinic     Clinic                @relation(fields: [clinicId], references: [id])
+  patient    Patient               @relation(fields: [patientId], references: [id])
+  assessment Assessment?           @relation(fields: [assessmentId], references: [id])
+  createdBy  User                  @relation("TherapyPlanCreatedBy", fields: [createdById], references: [id])
+  deletedBy  User?                 @relation("TherapyPlanDeletedBy", fields: [deletedById], references: [id])
+  goals      TherapyGoal[]
+  revisions  TherapyPlanRevision[]
+
+  @@index([clinicId, patientId, deletedAt])
+  @@index([assessmentId])
+  @@map("therapy_plans")
+}
+
+model TherapyPlanRevision {
+  id            String   @id @default(cuid())
+  therapyPlanId String   @map("therapy_plan_id")
+  snapshotJson  Json     @map("snapshot_json")
+  changeSummary String   @map("change_summary") @db.Text
+  changeReason  String?  @map("change_reason") @db.Text
+  createdById   String   @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  therapyPlan TherapyPlan @relation(fields: [therapyPlanId], references: [id])
+  createdBy   User        @relation(fields: [createdById], references: [id])
+
+  @@index([therapyPlanId, createdAt])
+  @@map("therapy_plan_revisions")
+}
+
+enum TherapyPlanStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum TherapyGoalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  ACHIEVED
+  PARTIALLY_ACHIEVED
+  ABANDONED
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum AttemptStatus {
+  SUCCESS
+  PARTIAL_SUCCESS
+  FAILED
+}
+
+model ActivityAssignment {
+  id             String           @id @default(cuid())
+  clinicId       String           @map("clinic_id")
+  patientId      String           @map("patient_id")
+  therapyGoalId  String?          @map("therapy_goal_id")
+  activityKey    String           @map("activity_key")
+  assignedById   String           @map("assigned_by_id")
+  repetitions    Int?
+  specificNotes  String?          @map("specific_notes") @db.Text
+  status         AssignmentStatus @default(ASSIGNED)
+  dueDate        DateTime?        @map("due_date")
+  assignedAt     DateTime         @default(now()) @map("assigned_at")
+
+  clinic         Clinic             @relation(fields: [clinicId], references: [id])
+  patient        Patient          @relation(fields: [patientId], references: [id])
+  therapyGoal    TherapyGoal?     @relation(fields: [therapyGoalId], references: [id])
+  assignedBy     User             @relation("ActivityAssignmentAssignedBy", fields: [assignedById], references: [id])
+  attempts       ActivityAttempt[]
+
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  deletedAt      DateTime?        @map("deleted_at")
+  deletedById    String?          @map("deleted_by_id")
+
+  @@index([clinicId, patientId, status, deletedAt])
+  @@index([therapyGoalId, deletedAt])
+  @@map("activity_assignments")
+}
+
+model ActivityAttempt {
+  id                   String         @id @default(cuid())
+  assignmentId         String         @map("assignment_id")
+  recordedById         String?        @map("recorded_by_id")
+  recordedByGuardianId String?        @map("recorded_by_guardian_id")
+  status               AttemptStatus
+  notes                String?        @db.Text
+  completedAt          DateTime       @default(now()) @map("completed_at")
+
+  assignment         ActivityAssignment @relation(fields: [assignmentId], references: [id])
+  recordedBy         User?              @relation("ActivityAttemptRecordedBy", fields: [recordedById], references: [id])
+  recordedByGuardian GuardianAuth?      @relation("ActivityAttemptGuardian", fields: [recordedByGuardianId], references: [id])
+
+  @@index([assignmentId, completedAt])
+  @@map("activity_attempts")
+}
+
+enum GuardianAuthStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+model GuardianAuth {
+  id                String             @id @default(cuid())
+  guardianId        String             @unique @map("guardian_id")
+  phone             String
+  email             String?            @unique
+  passwordHash      String?            @map("password_hash")
+  status            GuardianAuthStatus @default(INVITED)
+  inviteToken       String?            @unique @map("invite_token")
+  inviteTokenExpiry DateTime?          @map("invite_token_expiry")
+  lastLoginAt       DateTime?          @map("last_login_at")
+
+  guardian         Guardian          @relation(fields: [guardianId], references: [id])
+  activityAttempts ActivityAttempt[] @relation("ActivityAttemptGuardian")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([phone])
+  @@map("guardian_auths")
+}
+
+enum PackageStatus {
+  ACTIVE
+  EXHAUSTED
+  EXPIRED
+  SUSPENDED
+}
+
+enum PackagePaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  CHECK
+}
+
+enum TransactionType {
+  PURCHASE
+  CONSUMPTION
+  ADJUSTMENT
+  EXPIRY
+  REFUND
+}
+
+model TherapyPackage {
+  id           String   @id @default(cuid())
+  clinicId     String   @map("clinic_id")
+  name         String
+  description  String?
+  sessionCount Int      @map("session_count")
+  price        Decimal  @db.Decimal(10, 2)
+  validityDays Int?     @map("validity_days")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  clinic          Clinic           @relation(fields: [clinicId], references: [id])
+  patientPackages PatientPackage[]
+
+  @@index([clinicId, isActive])
+  @@map("therapy_packages")
+}
+
+model PatientPackage {
+  id               String               @id @default(cuid())
+  clinicId         String               @map("clinic_id")
+  patientId        String               @map("patient_id")
+  packageId        String?              @map("package_id")
+  agreedPrice      Decimal              @db.Decimal(10, 2) @map("agreed_price")
+  discountAmount   Decimal?             @db.Decimal(10, 2) @map("discount_amount")
+  sessionsIncluded Int                  @map("sessions_included")
+  sessionsConsumed Int                  @default(0) @map("sessions_consumed")
+  status           PackageStatus        @default(ACTIVE)
+  paymentStatus    PackagePaymentStatus @default(UNPAID) @map("payment_status")
+  purchasedAt      DateTime             @default(now()) @map("purchased_at")
+  expiresAt        DateTime?            @map("expires_at")
+  notes            String?              @db.Text
+  deletedAt        DateTime?            @map("deleted_at")
+  purchasedById    String               @map("purchased_by_id")
+
+  clinic         Clinic               @relation(fields: [clinicId], references: [id])
+  patient        Patient              @relation(fields: [patientId], references: [id])
+  package        TherapyPackage?      @relation(fields: [packageId], references: [id])
+  purchasedBy    User                 @relation("PatientPackagePurchasedBy", fields: [purchasedById], references: [id])
+  transactions   PackageTransaction[]
+  payments       PatientPayment[]
+  sessions       Session[]
+
+  @@index([clinicId, patientId])
+  @@index([patientId, status])
+  @@map("patient_packages")
+}
+
+model PackageTransaction {
+  id               String          @id @default(cuid())
+  patientPackageId String          @map("patient_package_id")
+  type             TransactionType
+  deltaSessions    Int             @map("delta_sessions")
+  sessionId        String?         @map("session_id")
+  notes            String?         @db.Text
+  recordedById     String          @map("recorded_by_id")
+  recordedAt       DateTime        @default(now()) @map("recorded_at")
+
+  patientPackage PatientPackage @relation(fields: [patientPackageId], references: [id])
+  session        Session?        @relation(fields: [sessionId], references: [id])
+  recordedBy     User            @relation("PackageTransactionRecordedBy", fields: [recordedById], references: [id])
+
+  @@index([patientPackageId, recordedAt])
+  @@map("package_transactions")
+}
+
+model PatientPayment {
+  id               String        @id @default(cuid())
+  clinicId         String        @map("clinic_id")
+  patientId        String        @map("patient_id")
+  patientPackageId String?       @map("patient_package_id")
+  amount           Decimal       @db.Decimal(10, 2)
+  method           PaymentMethod
+  notes            String?       @db.Text
+  recordedById     String        @map("recorded_by_id")
+  paidAt           DateTime      @default(now()) @map("paid_at")
+
+  clinic         Clinic          @relation(fields: [clinicId], references: [id])
+  patient        Patient         @relation(fields: [patientId], references: [id])
+  patientPackage PatientPackage? @relation(fields: [patientPackageId], references: [id])
+  recordedBy     User            @relation("PatientPaymentRecordedBy", fields: [recordedById], references: [id])
+
+  @@index([clinicId, patientId])
+  @@index([patientPackageId])
+  @@map("patient_payments")
 }

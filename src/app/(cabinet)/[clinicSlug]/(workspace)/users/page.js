@@ -6,7 +6,8 @@ import { forbidden, redirect } from "next/navigation";
 
 export const instant = false;
 
-export default async function ClinicUsersPage() {
+export default async function ClinicUsersPage({ params }) {
+  const { clinicSlug } = await params;
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const grants = await getSessionPermissions(session, prisma);
@@ -20,6 +21,7 @@ export default async function ClinicUsersPage() {
 
   return (
     <UsersRolesManagement
+      clinicSlug={clinicSlug}
       currentUserId={session.user.id}
       permissions={{
         canCreateUsers,

@@ -1,3 +1,5 @@
+import { auth } from "../../../../auth";
+import { redirect } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -6,7 +8,12 @@ import {
 } from "@/components/ui/card";
 import { LoginForm } from "./login-form";
 
-export default function LoginPage() {
+export const instant = false;
+
+export default async function LoginPage() {
+  const session = await auth();
+  if (session?.user?.id) redirect("/redirect");
+
   return (
     <Card>
       <CardHeader>
