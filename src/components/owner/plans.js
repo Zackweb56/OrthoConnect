@@ -218,7 +218,7 @@ export function OwnerPlans() {
               }`}
             >
               <span
-                className={`size-4 rounded-full bg-white shadow transition-transform ${
+                className={`size-4 rounded-full bg-surface shadow transition-transform ${
                   plan.isActive ? "translate-x-6" : "translate-x-1"
                 }`}
               />

@@ -5,9 +5,9 @@ import { cn } from "cn";
 
 const avatarColors = [
   "bg-primary text-primary-fg",
-  "bg-accent text-white",
   "bg-accent-2 text-fg",
-  "bg-info text-white",
+  "bg-info text-primary-fg",
+  "bg-indigo text-primary-fg",
 ];
 
 function getInitials(patient) {

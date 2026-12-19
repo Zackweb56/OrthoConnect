@@ -15,7 +15,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ErrorBanner, apiRequest, formatDate, formatDateTime } from "@/components/owner/shared";
+import {
+  ErrorBanner,
+  apiRequest,
+  formatDate,
+  formatDateTime,
+} from "@/components/owner/shared";
 import {
   ChildSelector,
   GuardianEmptyState,
@@ -85,7 +90,9 @@ export function GuardianDashboard() {
 
   function handleSelectChild(childId) {
     setLoading(true);
-    router.replace(`/guardian/dashboard?patientId=${encodeURIComponent(childId)}`);
+    router.replace(
+      `/guardian/dashboard?patientId=${encodeURIComponent(childId)}`,
+    );
   }
 
   if (loading && !data) {
@@ -96,8 +103,15 @@ export function GuardianDashboard() {
     return <ErrorBanner message={error} />;
   }
 
-  const { guardian, clinic, patients = [], activePatient, waitingTicket, nextAppointment, pendingAssignments = [] } =
-    data || {};
+  const {
+    guardian,
+    clinic,
+    patients = [],
+    activePatient,
+    waitingTicket,
+    nextAppointment,
+    pendingAssignments = [],
+  } = data || {};
 
   const patientQuery = activePatient
     ? `?patientId=${encodeURIComponent(activePatient.id)}`
@@ -131,29 +145,30 @@ export function GuardianDashboard() {
       />
 
       <GuardianInfoAlert>
-        Retrouvez ici votre ticket en salle d’attente, le prochain rendez-vous et les exercices à faire à la maison.
+        Retrouvez ici votre ticket en salle d’attente, le prochain rendez-vous
+        et les exercices à faire à la maison.
       </GuardianInfoAlert>
 
       {/* Ticket numérique (Salle d'attente) */}
       {waitingTicket && activePatient && (
         <div
           role="status"
-          className="relative overflow-hidden rounded-3xl border-2 border-accent/60 bg-accent/10 p-4 shadow-sm"
+          className="relative overflow-hidden rounded-3xl border-2 border-info/40 bg-info/10 p-4 shadow-sm"
         >
           <div className="flex items-center gap-3.5">
-            <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-white">
+            <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-info/10 text-warning">
               <Ticket className="size-6" aria-hidden="true" />
               <span
                 aria-hidden="true"
                 className="absolute -end-1 -top-1 flex size-3.5"
               >
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-75" />
-                <span className="relative inline-flex size-3.5 rounded-full border-2 border-white bg-accent" />
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-info opacity-75" />
+                <span className="relative inline-flex size-3.5 rounded-full border-2 border-surface bg-info" />
               </span>
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-white animate-pulse">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-info/10 px-2.5 py-0.5 text-xs font-bold text-fg animate-pulse">
                   En salle d’attente
                 </span>
                 <span className="text-xs text-muted">
@@ -161,8 +176,9 @@ export function GuardianDashboard() {
                 </span>
               </div>
               <p className="mt-1.5 text-base font-bold text-fg">
-                {activePatient.firstName} est en salle d&apos;attente. Position :{" "}
-                <span className="text-accent">
+                {activePatient.firstName} est en salle d&apos;attente. Position
+                :{" "}
+                <span className="text-fg">
                   {formatOrdinalFr(waitingTicket.position)}
                 </span>
                 .
@@ -224,12 +240,17 @@ export function GuardianDashboard() {
       <Card className="rounded-3xl border-line bg-surface shadow-xs">
         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
           <CardTitle className="flex items-center gap-2 text-base font-bold">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-plum-soft text-fg">
               <Gamepad2 className="size-5" aria-hidden="true" />
             </span>
             Activités à faire ({pendingAssignments.length})
           </CardTitle>
-          <Button asChild variant="ghost" size="sm" className="rounded-full text-primary">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="rounded-full text-primary"
+          >
             <Link href={`/guardian/activities${patientQuery}`}>
               Tout voir
               <ArrowRight className="size-4" aria-hidden="true" />

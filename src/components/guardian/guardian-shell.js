@@ -131,7 +131,7 @@ export function GuardianShell({ children }) {
                 variant="outline"
                 disabled={loggingOut}
                 aria-label={`Ouvrir le menu du compte${guardianName ? ` de ${guardianName}` : ""}`}
-                className="h-14 min-w-28 justify-between gap-2 rounded-full border-accent/35 p-1.5 text-fg hover:bg-surface-soft"
+                className="h-14 min-w-28 justify-between gap-2 rounded-full border-primary/20 p-1.5 text-fg hover:bg-surface-soft"
               >
                 <span
                   aria-hidden="true"

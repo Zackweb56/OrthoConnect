@@ -33,7 +33,7 @@ export function GuardianInviteForm({
     return (
       <Card>
         <CardHeader className="space-y-2 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-danger/10 text-danger">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-danger/15 text-danger">
             <AlertTriangle className="size-7" aria-hidden="true" />
           </div>
           <CardTitle className="text-xl font-bold">
@@ -90,7 +90,8 @@ export function GuardianInviteForm({
         <CardDescription>
           {clinicName ? (
             <>
-              <strong>{clinicName}</strong> vous invite à activer votre espace famille
+              <strong>{clinicName}</strong> vous invite à activer votre espace
+              famille
               {guardianName ? ` (${guardianName})` : ""}.
             </>
           ) : (

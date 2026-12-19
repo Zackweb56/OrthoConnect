@@ -1,15 +1,15 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 
 const styles = StyleSheet.create({
-  page: { padding: 42, fontSize: 10, fontFamily: "Helvetica", color: "#1f2937" },
-  header: { marginBottom: 18, borderBottomWidth: 1, borderBottomColor: "#d1d5db", paddingBottom: 10 },
+  page: { padding: 42, fontSize: 10, fontFamily: "Helvetica", color: "#22223b" },
+  header: { marginBottom: 18, borderBottomWidth: 1, borderBottomColor: "#c9ada7", paddingBottom: 10 },
   title: { fontSize: 18, fontWeight: "bold", marginBottom: 4 },
   section: { marginTop: 12 },
   sectionTitle: { fontSize: 12, fontWeight: "bold", marginBottom: 5 },
   paragraph: { marginBottom: 4, lineHeight: 1.35 },
   row: { flexDirection: "row", marginBottom: 3 },
   label: { width: 100, fontWeight: "bold" },
-  footer: { position: "absolute", bottom: 28, left: 42, right: 42, borderTopWidth: 1, borderTopColor: "#d1d5db", paddingTop: 8, flexDirection: "row", justifyContent: "space-between" },
+  footer: { position: "absolute", bottom: 28, left: 42, right: 42, borderTopWidth: 1, borderTopColor: "#c9ada7", paddingTop: 8, flexDirection: "row", justifyContent: "space-between" },
 });
 
 export function AssessmentReportPdf({ data, generatedAt }) {

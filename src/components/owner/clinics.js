@@ -8,17 +8,22 @@ import {
   ExternalLink,
   PauseCircle,
   Plus,
+  RefreshCw,
+  Search,
   UserPlus,
+  UsersRound,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { DataTable } from "@/components/shared/data-table";
 import { generateStrongPassword } from "@/components/shared/form-fields";
 import {
   ConfirmDialog,
   ErrorBanner,
+  LoadingState,
   Modal,
   PasswordInput,
   RequiredFieldsNotice,
@@ -35,12 +40,16 @@ const emptyAdmin = { name: "", email: "", password: "" };
 
 export function OwnerClinics() {
   const [result, setResult] = useState(emptyResult);
+  const [plans, setPlans] = useState([]);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [planId, setPlanId] = useState("all");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortDirection, setSortDirection] = useState("desc");
   const [isClinicOpen, setIsClinicOpen] = useState(false);
   const [adminClinic, setAdminClinic] = useState(null);
+  const [usersModal, setUsersModal] = useState(null);
   const [clinicForm, setClinicForm] = useState(emptyClinic);
   const [adminForm, setAdminForm] = useState(emptyAdmin);
   const [pendingAction, setPendingAction] = useState(null);
@@ -54,20 +63,33 @@ export function OwnerClinics() {
     const params = new URLSearchParams({
       page: String(page),
       search,
+      status,
+      planId: planId === "all" ? "" : planId,
       sortBy,
       sortDirection,
     });
     return apiRequest(`/api/owner/clinics?${params}`);
-  }, [page, search, sortBy, sortDirection]);
+  }, [page, planId, search, sortBy, sortDirection, status]);
 
-  const requestKey = JSON.stringify([page, search, sortBy, sortDirection, refresh]);
+  const requestKey = JSON.stringify([
+    page,
+    search,
+    status,
+    planId,
+    sortBy,
+    sortDirection,
+    refresh,
+  ]);
   const isLoading = loadedRequestKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
     loadClinics()
       .then((data) => {
-        if (!cancelled) setResult(data);
+        if (!cancelled) {
+          setResult(data);
+          setPlans(data.plans ?? []);
+        }
       })
       .catch((requestError) => {
         if (!cancelled) setError(requestError.message);
@@ -150,6 +172,26 @@ export function OwnerClinics() {
     }
   }
 
+  async function openUsers(clinic) {
+    setUsersModal({ clinic, users: [], isLoading: true, error: "" });
+    try {
+      const { users } = await apiRequest(
+        `/api/owner/clinics/${clinic.id}/users`,
+      );
+      setUsersModal((current) =>
+        current?.clinic.id === clinic.id
+          ? { ...current, users, isLoading: false }
+          : current,
+      );
+    } catch (requestError) {
+      setUsersModal((current) =>
+        current?.clinic.id === clinic.id
+          ? { ...current, isLoading: false, error: requestError.message }
+          : current,
+      );
+    }
+  }
+
   const columns = [
     {
       key: "name",
@@ -159,7 +201,7 @@ export function OwnerClinics() {
         <Link
           href={`/owner/clinics/${clinic.slug}`}
           title={`Ouvrir les détails du cabinet ${clinic.name}`}
-          className="font-medium text-primary hover:underline"
+          className="font-semibold text-primary hover:underline"
         >
           {clinic.name}
         </Link>
@@ -227,13 +269,23 @@ export function OwnerClinics() {
               <ExternalLink aria-hidden="true" />
             </Link>
           </Button>
+          <Button
+            type="button"
+            size="icon-lg"
+            variant="outline"
+            aria-label={`Afficher les utilisateurs, rôles et permissions de ${clinic.name}`}
+            title={`Afficher les membres de ${clinic.name}, leurs rôles et les permissions associées`}
+            onClick={() => openUsers(clinic)}
+          >
+            <UsersRound aria-hidden="true" />
+          </Button>
           {!clinic.users?.length && (
             <Button
               type="button"
               size="icon-lg"
               variant="outline"
               aria-label={`Créer un administrateur pour ${clinic.name}`}
-              title="Créer un administrateur"
+              title={`Créer le compte administrateur principal de ${clinic.name}`}
               onClick={() => {
                 setAdminClinic(clinic);
                 setAdminForm(emptyAdmin);
@@ -253,7 +305,11 @@ export function OwnerClinics() {
                 ? `Suspendre ${clinic.name}`
                 : `Réactiver ${clinic.name}`
             }
-            title={clinic.isActive ? "Suspendre le cabinet" : "Réactiver le cabinet"}
+            title={
+              clinic.isActive
+                ? `Suspendre l’accès de ${clinic.name} à son espace cabinet`
+                : `Rétablir l’accès de ${clinic.name} à son espace cabinet`
+            }
             onClick={() => {
               setFormError("");
               if (clinic.isActive) {
@@ -289,36 +345,192 @@ export function OwnerClinics() {
           <h2 className="text-xl font-semibold sm:text-2xl">Cabinets</h2>
           <p className="text-sm text-muted">Gestion des cabinets clients.</p>
         </div>
-        <Button
-          type="button"
-          onClick={() => {
-            setClinicForm(emptyClinic);
-            setFormError("");
-            setIsClinicOpen(true);
-          }}
-        >
-          <Plus aria-hidden="true" />
-          Créer un cabinet
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isLoading}
+            title="Recharger la liste et récupérer les dernières données des cabinets"
+            onClick={() => {
+              setError("");
+              setRefresh((value) => value + 1);
+            }}
+          >
+            <RefreshCw className={isLoading ? "animate-spin" : ""} aria-hidden="true" />
+            Actualiser
+          </Button>
+          <Button
+            type="button"
+            title="Créer un nouvel espace cabinet dans la plateforme"
+            onClick={() => {
+              setClinicForm(emptyClinic);
+              setFormError("");
+              setIsClinicOpen(true);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            Créer un cabinet
+          </Button>
+        </div>
       </div>
       <ErrorBanner message={error || formError} />
+      <div className="rounded-xl border border-line bg-surface p-3 sm:p-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="clinic-search">Rechercher un cabinet</Label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <Input
+                id="clinic-search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                className="ps-9"
+                placeholder="Nom, ville ou téléphone…"
+              />
+            </div>
+          </div>
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="clinic-status-filter">
+            Statut du cabinet
+            </Label>
+            <select
+              id="clinic-status-filter"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+              className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+            >
+              <option value="all">Tous les statuts</option>
+              <option value="active">Actif</option>
+              <option value="suspended">Suspendu</option>
+            </select>
+          </div>
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="clinic-plan-filter">Plan d’abonnement actuel</Label>
+            <select
+              id="clinic-plan-filter"
+              value={planId}
+              onChange={(event) => {
+                setPlanId(event.target.value);
+                setPage(1);
+              }}
+              className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+            >
+              <option value="all">Tous les plans</option>
+              {plans.map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
       <DataTable
         columns={columns}
         rows={result.rows}
         total={result.total}
         page={result.page}
         pageSize={result.pageSize}
-        search={search}
+        search=""
         sortBy={sortBy}
         sortDirection={sortDirection}
         isLoading={isLoading}
-        onSearch={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
+        showSearch={false}
+        onSearch={() => {}}
         onSort={sort}
         onPageChange={setPage}
       />
+      {usersModal && (
+        <Modal
+          title={`Utilisateurs et accès — ${usersModal.clinic.name}`}
+          onClose={() => setUsersModal(null)}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-muted">
+              Membres associés au cabinet, leur rôle et les permissions accordées à ce rôle.
+            </p>
+            <ErrorBanner message={usersModal.error} />
+            {usersModal.isLoading ? (
+              <div className="rounded-lg border border-line bg-surface">
+                <LoadingState label="Chargement des utilisateurs et de leurs permissions…" />
+              </div>
+            ) : usersModal.users.length ? (
+              <ul className="max-h-[65vh] space-y-3 overflow-y-auto pe-1">
+                {usersModal.users.map((user) => {
+                  const permissionGroups = groupPermissions(user.permissions);
+                  return (
+                    <li
+                      key={user.id}
+                      className="space-y-3 rounded-xl border border-line bg-surface p-3 sm:p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="break-words font-semibold">{user.name}</p>
+                          <p className="break-all text-sm text-muted">{user.email}</p>
+                        </div>
+                        <StatusBadge status={user.isActive ? "active" : "inactive"} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                        <span className="text-sm text-muted">Rôle :</span>
+                        <Badge
+                          variant="secondary"
+                          title="Rôle attribué à ce membre dans ce cabinet."
+                        >
+                          {user.role}
+                        </Badge>
+                      </div>
+                      <details className="group rounded-lg bg-surface-muted/50 p-3">
+                        <summary className="cursor-pointer text-sm font-medium marker:text-primary">
+                          Permissions ({user.permissions.length}) — afficher ou masquer
+                        </summary>
+                        {permissionGroups.length ? (
+                          <div className="mt-3 space-y-3">
+                            {permissionGroups.map(([group, permissions]) => (
+                              <div key={group} className="space-y-1.5">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                                  {group}
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {permissions.map((permission) => (
+                                    <Badge
+                                      key={permission.name}
+                                      variant="outline"
+                                      title={`Cette autorisation permet au membre d’accéder à la fonctionnalité « ${permission.name} » dans ce cabinet.`}
+                                    >
+                                      {permission.name}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-3 text-sm text-muted">
+                            Aucune permission n’est définie pour ce rôle.
+                          </p>
+                        )}
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="rounded-lg border border-dashed border-line p-5 text-center text-sm text-muted">
+                Aucun utilisateur n’est associé à ce cabinet.
+              </p>
+            )}
+          </div>
+        </Modal>
+      )}
       {isClinicOpen && (
         <Modal
           title="Créer un cabinet"
@@ -467,6 +679,15 @@ function updateForm(setForm, fieldName) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [fieldName || name]: value }));
   };
+}
+
+function groupPermissions(permissions = []) {
+  const groups = new Map();
+  for (const permission of permissions) {
+    const group = permission.group || "Autres";
+    groups.set(group, [...(groups.get(group) ?? []), permission]);
+  }
+  return [...groups.entries()];
 }
 
 function FormField({ label, name, onChange, required = false, ...props }) {

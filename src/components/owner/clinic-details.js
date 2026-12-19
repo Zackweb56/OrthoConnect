@@ -6,14 +6,16 @@ import {
   ArrowLeft,
   BadgeCheck,
   CreditCard,
+  History,
   Plus,
+  RefreshCw,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { DataTable } from "@/components/shared/data-table";
 import {
@@ -21,6 +23,7 @@ import {
   ErrorBanner,
   LoadingState,
   Modal,
+  PaymentMethodBadge,
   RequiredFieldsNotice,
   RequiredLabel,
   StatusBadge,
@@ -30,6 +33,7 @@ import {
   formatMad,
   notifyToast,
 } from "./shared";
+import { SubscriptionTimelineModal } from "./subscription-timeline";
 
 const emptyData = {
   clinic: null,
@@ -51,6 +55,7 @@ export function OwnerClinicDetails({ slug }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("all");
+  const [paymentMethod, setPaymentMethod] = useState("all");
   const [sortBy, setSortBy] = useState("created_at");
   const [sortDirection, setSortDirection] = useState("desc");
   const [selectedPlan, setSelectedPlan] = useState("");
@@ -63,6 +68,7 @@ export function OwnerClinicDetails({ slug }) {
     notes: "",
   });
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [loadedRequestKey, setLoadedRequestKey] = useState(null);
@@ -74,18 +80,20 @@ export function OwnerClinicDetails({ slug }) {
       page: String(page),
       search,
       status: paymentStatus,
+      method: paymentMethod,
       sortBy,
       sortDirection,
     });
     return apiRequest(
       `/api/owner/clinics/${encodeURIComponent(slug)}?${params}`,
     );
-  }, [page, paymentStatus, search, slug, sortBy, sortDirection]);
+  }, [page, paymentMethod, paymentStatus, search, slug, sortBy, sortDirection]);
 
   const requestKey = JSON.stringify([
     page,
     search,
     paymentStatus,
+    paymentMethod,
     sortBy,
     sortDirection,
     refresh,
@@ -288,7 +296,7 @@ export function OwnerClinicDetails({ slug }) {
                 type="button"
                 size="icon-lg"
                 aria-label="Marquer cette facture comme payée"
-                title="Marquer comme payé"
+                title="Enregistrer le paiement de cette facture et choisir son mode de règlement"
                 onClick={() => {
                   setPaymentForm({ method: "cash", reference: "", notes: "" });
                   setSelectedPayment(payment);
@@ -303,7 +311,7 @@ export function OwnerClinicDetails({ slug }) {
               size="icon-lg"
               variant="destructive"
               aria-label="Supprimer cette facture"
-              title="Supprimer la facture"
+              title="Supprimer cette facture non réglée de l’historique du cabinet"
               onClick={() => setPendingAction({ type: "delete-payment", payment })}
             >
               <Trash2 aria-hidden="true" />
@@ -317,8 +325,7 @@ export function OwnerClinicDetails({ slug }) {
 
   return (
     <section className="space-y-6">
-      {/* Top Header with Back Button and Clinic Info */}
-      <div className="flex flex-row gap-4 items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold sm:text-2xl">{data.clinic.name}</h2>
           <p className="text-sm text-muted">
@@ -327,11 +334,25 @@ export function OwnerClinicDetails({ slug }) {
           </p>
         </div>
 
-        <div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isLoading}
+            title="Recharger les informations du cabinet, son abonnement et ses paiements"
+            onClick={() => {
+              setError("");
+              setRefresh((value) => value + 1);
+            }}
+          >
+            <RefreshCw className={isLoading ? "animate-spin" : ""} aria-hidden="true" />
+            Actualiser
+          </Button>
           <Button
             type="button"
             variant="ghost" // Or "secondary"
             className="gap-1 -ml-2 sm:ml-0 text-muted hover:text-foreground"
+            title="Revenir à la page précédente"
             onClick={() => window.history.back()}
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
@@ -342,8 +363,17 @@ export function OwnerClinicDetails({ slug }) {
       <ErrorBanner message={error} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle>Abonnement actuel</CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              title={`Afficher la chronologie complète des abonnements de ${data.clinic.name}, avec les périodes facturées, montants, dates et statuts de paiement.`}
+              onClick={() => setIsHistoryOpen(true)}
+            >
+              <History aria-hidden="true" />
+              Historique des périodes
+            </Button>
           </CardHeader>
           <CardContent className="space-y-4">
             {subscription ? (
@@ -435,7 +465,7 @@ export function OwnerClinicDetails({ slug }) {
                   ))}
                 </select>
                 {data.isPlanLocked && (
-                  <p className="text-sm text-warning">
+                  <p className="text-sm text-fg">
                     Le plan est verrouillé jusqu’à la fin du cycle ou son annulation.
                   </p>
                 )}
@@ -478,6 +508,7 @@ export function OwnerClinicDetails({ slug }) {
           <CardTitle>Historique des paiements</CardTitle>
           <Button
             type="button"
+            title={`Créer une facture pour la prochaine période de ${data.clinic.name}`}
             disabled={
               !subscription ||
               subscription.status === "trialing" ||
@@ -490,21 +521,61 @@ export function OwnerClinicDetails({ slug }) {
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="mb-4 max-w-xs space-y-2">
-            <Label htmlFor="clinic-payment-status">Statut</Label>
-            <select
-              id="clinic-payment-status"
-              value={paymentStatus}
-              onChange={(event) => {
-                setPaymentStatus(event.target.value);
-                setPage(1);
-              }}
-              className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
-            >
-              <option value="all">Tous les paiements</option>
-              <option value="pending">En attente</option>
-              <option value="paid">Payés</option>
-            </select>
+          <div className="mb-4 rounded-xl border border-line bg-surface p-3 sm:p-4">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="clinic-payment-search">Rechercher un paiement</Label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="clinic-payment-search"
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setPage(1);
+                    }}
+                    className="ps-9"
+                    placeholder="Référence de facture…"
+                  />
+                </div>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="clinic-payment-status">Statut du paiement</Label>
+                <select
+                  id="clinic-payment-status"
+                  value={paymentStatus}
+                  onChange={(event) => {
+                    setPaymentStatus(event.target.value);
+                    setPage(1);
+                  }}
+                  className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+                >
+                  <option value="all">Tous les statuts</option>
+                  <option value="pending">En attente</option>
+                  <option value="paid">Payé</option>
+                  <option value="failed">Échoué</option>
+                </select>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="clinic-payment-method">Mode de paiement</Label>
+                <select
+                  id="clinic-payment-method"
+                  value={paymentMethod}
+                  onChange={(event) => {
+                    setPaymentMethod(event.target.value);
+                    setPage(1);
+                  }}
+                  className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+                >
+                  <option value="all">Tous les modes</option>
+                  <option value="cash">Espèces</option>
+                  <option value="bank_transfer">Virement bancaire</option>
+                </select>
+              </div>
+            </div>
           </div>
           <DataTable
             columns={columns}
@@ -516,10 +587,8 @@ export function OwnerClinicDetails({ slug }) {
             sortBy={sortBy}
             sortDirection={sortDirection}
             isLoading={isLoading}
-            onSearch={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
+            showSearch={false}
+            onSearch={() => {}}
             onSort={(column) => {
               setSortDirection((direction) =>
                 sortBy === column && direction === "asc" ? "desc" : "asc",
@@ -530,12 +599,19 @@ export function OwnerClinicDetails({ slug }) {
             onPageChange={setPage}
           />
           {data.hasPendingPayment && (
-            <p className="mt-3 text-sm text-warning">
+            <p className="mt-3 text-sm text-fg">
               Une facture est déjà en attente pour ce cabinet.
             </p>
           )}
         </CardContent>
       </Card>
+      {isHistoryOpen && (
+        <SubscriptionTimelineModal
+          clinicName={data.clinic.name}
+          subscriptions={data.subscriptionHistory}
+          onClose={() => setIsHistoryOpen(false)}
+        />
+      )}
       {isInvoiceOpen && (
         <Modal
           title="Créer une facture"
@@ -706,16 +782,6 @@ function NotesField({ id, value, onChange }) {
         className="min-h-24 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
       />
     </div>
-  );
-}
-
-function PaymentMethodBadge({ method }) {
-  if (!method) return "—";
-  const isCash = method === "cash";
-  return (
-    <Badge variant={isCash ? "info" : "secondary"}>
-      {isCash ? "Espèces" : method === "bank_transfer" ? "Virement bancaire" : method}
-    </Badge>
   );
 }
 

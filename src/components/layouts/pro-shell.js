@@ -126,7 +126,7 @@ export function ProShell({ nav, title, user, clinicId, children, permissions = [
         <button
           type="button"
           aria-label="Fermer le menu de navigation"
-          className="fixed inset-0 z-40 bg-black/30 md:hidden"
+          className="fixed inset-0 z-40 bg-fg/30 md:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}

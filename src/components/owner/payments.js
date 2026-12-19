@@ -1,7 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BadgeCheck, Check, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import {
+  BadgeCheck,
+  Check,
+  History,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +21,7 @@ import {
   ConfirmDialog,
   LoadingState,
   Modal,
+  PaymentMethodBadge,
   RequiredFieldsNotice,
   RequiredLabel,
   StatusBadge,
@@ -20,6 +31,7 @@ import {
   formatMad,
   notifyToast,
 } from "./shared";
+import { SubscriptionTimelineModal } from "./subscription-timeline";
 
 const emptyResult = { rows: [], total: 0, page: 1, pageSize: 10 };
 
@@ -27,10 +39,12 @@ export function OwnerPayments() {
   const [result, setResult] = useState(emptyResult);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [method, setMethod] = useState("all");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("created_at");
   const [sortDirection, setSortDirection] = useState("desc");
   const [selectedPayment, setSelectedPayment] = useState(null);
+  const [historyModal, setHistoryModal] = useState(null);
   const [eligibleClinics, setEligibleClinics] = useState([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [invoice, setInvoice] = useState({ clinicId: "", amount: "", notes: "" });
@@ -51,16 +65,18 @@ export function OwnerPayments() {
       page: String(page),
       search,
       status,
+      method,
       sortBy,
       sortDirection,
     });
     return apiRequest(`/api/owner/payments?${params}`);
-  }, [page, search, sortBy, sortDirection, status]);
+  }, [method, page, search, sortBy, sortDirection, status]);
 
   const requestKey = JSON.stringify([
     page,
     search,
     status,
+    method,
     sortBy,
     sortDirection,
     refresh,
@@ -159,12 +175,44 @@ export function OwnerPayments() {
     }
   }
 
+  async function openSubscriptionHistory(clinic) {
+    setHistoryModal({ clinic, subscriptions: [], isLoading: true, error: "" });
+    try {
+      const history = await apiRequest(
+        `/api/owner/clinics/${encodeURIComponent(clinic.slug)}?page=1`,
+      );
+      setHistoryModal((current) =>
+        current?.clinic.id === clinic.id
+          ? {
+              ...current,
+              subscriptions: history.subscriptionHistory ?? [],
+              isLoading: false,
+            }
+          : current,
+      );
+    } catch (requestError) {
+      setHistoryModal((current) =>
+        current?.clinic.id === clinic.id
+          ? { ...current, isLoading: false, error: requestError.message }
+          : current,
+      );
+    }
+  }
+
   const columns = [
     {
       key: "clinic",
       label: "Cabinet",
       sortable: true,
-      render: (payment) => payment.clinic.name,
+      render: (payment) => (
+        <Link
+          href={`/owner/clinics/${payment.clinic.slug}`}
+          title={`Ouvrir la fiche du cabinet ${payment.clinic.name}`}
+          className="font-semibold text-primary hover:underline"
+        >
+          {payment.clinic.name}
+        </Link>
+      ),
     },
     {
       key: "plan",
@@ -183,6 +231,20 @@ export function OwnerPayments() {
       render: (payment) => <StatusBadge status={payment.status} />,
     },
     {
+      key: "period",
+      label: "Période facturée",
+      render: (payment) =>
+        payment.periodStartsAt && payment.periodEndsAt
+          ? `${formatDate(payment.periodStartsAt)} – ${formatDate(payment.periodEndsAt)}`
+          : "—",
+    },
+    {
+      key: "method",
+      label: "Mode de paiement",
+      render: (payment) => <PaymentMethodBadge method={payment.method} />,
+    },
+    { key: "reference", label: "Référence" },
+    {
       key: "created_at",
       label: "Créé le",
       sortable: true,
@@ -197,15 +259,16 @@ export function OwnerPayments() {
     {
       key: "actions",
       label: "Actions",
-      render: (payment) =>
-        ["pending", "failed"].includes(payment.status) ? (
-          <div className="flex items-center gap-1">
+      render: (payment) => (
+        <div className="flex items-center gap-1">
+          {["pending", "failed"].includes(payment.status) && (
+            <>
             {payment.status === "pending" && (
               <Button
                 type="button"
                 size="icon-lg"
                 aria-label={`Marquer la facture de ${payment.clinic.name} comme payée`}
-                title="Marquer comme payé"
+                title="Enregistrer le paiement de cette facture et choisir son mode de règlement"
                 onClick={() => {
                   setForm({ method: "cash", reference: "", notes: "" });
                   setSelectedPayment(payment);
@@ -220,15 +283,25 @@ export function OwnerPayments() {
               size="icon-lg"
               variant="destructive"
               aria-label={`Supprimer la facture de ${payment.clinic.name}`}
-              title="Supprimer la facture"
+              title="Supprimer cette facture non réglée de l’historique des paiements"
               onClick={() => setPendingAction({ type: "delete", payment })}
             >
               <Trash2 aria-hidden="true" />
             </Button>
-          </div>
-        ) : (
-          "—"
-        ),
+            </>
+          )}
+          <Button
+            type="button"
+            size="icon-lg"
+            variant="outline"
+            aria-label={`Afficher les périodes d’abonnement du cabinet ${payment.clinic.name}`}
+            title={`Consulter toutes les périodes d’abonnement, factures et paiements de ${payment.clinic.name}`}
+            onClick={() => openSubscriptionHistory(payment.clinic)}
+          >
+            <History aria-hidden="true" />
+          </Button>
+        </div>
+      ),
     },
   ];
 
@@ -239,27 +312,86 @@ export function OwnerPayments() {
           <h2 className="text-xl font-semibold sm:text-2xl">Paiements</h2>
           <p className="text-sm text-muted">Factures et paiements des cabinets.</p>
         </div>
-        <Button type="button" onClick={openCreateInvoice}>
-          <Plus aria-hidden="true" />
-          Créer une facture
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isLoading}
+            title="Recharger la liste et récupérer les dernières données des paiements"
+            onClick={() => {
+              setError("");
+              setRefresh((value) => value + 1);
+            }}
+          >
+            <RefreshCw className={isLoading ? "animate-spin" : ""} aria-hidden="true" />
+            Actualiser
+          </Button>
+          <Button
+            type="button"
+            title="Créer une facture d’abonnement pour un cabinet"
+            onClick={openCreateInvoice}
+          >
+            <Plus aria-hidden="true" />
+            Créer une facture
+          </Button>
+        </div>
       </div>
       <ErrorBanner message={error} />
-      <div className="max-w-xs space-y-2">
-        <Label htmlFor="payment-status">Statut</Label>
-        <select
-          id="payment-status"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setPage(1);
-          }}
-          className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
-        >
-          <option value="all">Tous les paiements</option>
-          <option value="pending">En attente</option>
-          <option value="paid">Payés</option>
-        </select>
+      <div className="rounded-xl border border-line bg-surface p-3 sm:p-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="payment-search">Rechercher un paiement</Label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <Input
+                id="payment-search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                className="ps-9"
+                placeholder="Cabinet ou référence…"
+              />
+            </div>
+          </div>
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="payment-status">Statut du paiement</Label>
+            <select
+              id="payment-status"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+              className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+            >
+              <option value="all">Tous les statuts</option>
+              <option value="pending">En attente</option>
+              <option value="paid">Payé</option>
+              <option value="failed">Échoué</option>
+            </select>
+          </div>
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="payment-method-filter">Mode de paiement</Label>
+            <select
+              id="payment-method-filter"
+              value={method}
+              onChange={(event) => {
+                setMethod(event.target.value);
+                setPage(1);
+              }}
+              className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+            >
+              <option value="all">Tous les modes</option>
+              <option value="cash">Espèces</option>
+              <option value="bank_transfer">Virement bancaire</option>
+            </select>
+          </div>
+        </div>
       </div>
       <DataTable
         columns={columns}
@@ -271,10 +403,8 @@ export function OwnerPayments() {
         sortBy={sortBy}
         sortDirection={sortDirection}
         isLoading={isLoading}
-        onSearch={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
+        showSearch={false}
+        onSearch={() => {}}
         onSort={(column) => {
           setSortDirection((direction) =>
             sortBy === column && direction === "asc" ? "desc" : "asc",
@@ -284,6 +414,15 @@ export function OwnerPayments() {
         }}
         onPageChange={setPage}
       />
+      {historyModal && (
+        <SubscriptionTimelineModal
+          clinicName={historyModal.clinic.name}
+          subscriptions={historyModal.subscriptions}
+          isLoading={historyModal.isLoading}
+          error={historyModal.error}
+          onClose={() => setHistoryModal(null)}
+        />
+      )}
       {isCreateOpen && (
         <Modal title="Créer une facture" onClose={() => setIsCreateOpen(false)}>
           <form className="space-y-4" onSubmit={createInvoice}>

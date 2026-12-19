@@ -23,7 +23,7 @@ export default async function ClinicDashboardPage({ searchParams }) {
       {accessMessage && (
         <p
           role="alert"
-          className="rounded-lg border border-danger/25 bg-danger/10 p-4 text-sm text-danger"
+          className="rounded-lg border border-danger/25 bg-danger/15 p-4 text-sm text-danger"
         >
           {accessMessage}
         </p>

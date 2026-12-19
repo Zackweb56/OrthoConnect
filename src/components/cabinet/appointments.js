@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Pusher from "pusher-js";
 import {
+  TriangleAlert,
   Ban,
   Hourglass,
   CalendarDays,
@@ -14,22 +15,23 @@ import {
   Loader2,
   MessageCircle,
   Pencil,
-  PhoneCall,
+  Megaphone,
   Plus,
   RefreshCw,
   Search,
-  TriangleAlert,
   UserCheck,
   UserRound,
   UserX,
-  X,
+  Stethoscope,
   XCircle,
   Coins,
   CreditCard,
   Package,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
@@ -50,6 +52,7 @@ import {
   PatientFormModal,
   PatientIdentityFields,
 } from "@/components/cabinet/patient-create-fields";
+import Image from "next/image";
 
 const appointmentTypes = {
   INITIAL_CONSULTATION: "Consultation initiale",
@@ -175,9 +178,12 @@ function WaitingElapsed({ startedAt }) {
     minutes >= 30
       ? "bg-danger/10 text-danger"
       : minutes >= 15
-        ? "bg-warning/15 text-warning"
-        : "bg-surface-soft text-muted";
-  const elapsed = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        ? "bg-warning/10 text-warning"
+        : "bg-info/10 text-info";
+  const elapsed =
+    minutes >= 60
+      ? `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}`
+      : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   return (
     <Tooltip
       content="Temps écoulé depuis l’arrivée : moins de 15 min, attente normale ; dès 15 min, à surveiller ; dès 30 min, priorité élevée."
@@ -803,94 +809,108 @@ export function AppointmentsAgenda({
           </Card>
         )}
       {activeSessions.length === 1 && (
-        <Card className="overflow-visible border-warning/40 shadow-sm">
-          <CardContent className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="relative flex size-3" aria-hidden="true">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-warning/70 motion-reduce:animate-none" />
-                  <span className="relative inline-flex size-3 rounded-full bg-warning" />
-                </span>
-                <h3 className="font-semibold">Séance en cours</h3>
-                <Badge
-                  variant="warning"
-                  title="La séance a commencé et n’est pas encore terminée."
-                >
-                  En cours
-                </Badge>
-              </div>
-              <p className="mt-2 font-medium">
-                <PatientLink
-                  patientId={activeSessions[0].patientId}
-                  firstName={activeSessions[0].patient.firstName}
-                  lastName={activeSessions[0].patient.lastName}
-                  patientCode={activeSessions[0].patient.patientCode}
-                />
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                <GuardianLink
-                  patientId={activeSessions[0].patientId}
-                  firstName={activeSessions[0].patient.guardian.firstName}
-                  lastName={activeSessions[0].patient.guardian.lastName}
-                />
-              </p>
-              <p className="mt-3 inline-flex items-center gap-2 rounded-lg bg-info/10 px-3 py-2 text-sm font-semibold text-info">
-                <Clock3 aria-hidden="true" className="size-4" />
-                <LiveElapsed startedAt={activeSessions[0].startedAt} />
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Badge
-                  variant="outline"
-                  title="Type de prise en charge en cours."
-                >
-                  {sessionKinds[activeSessions[0].kind]}
-                </Badge>
-                <Badge
-                  variant="info"
-                  title="Cette séance n’est pas encore terminée."
-                >
-                  Prise en charge active
-                </Badge>
-              </div>
+        <Card className="overflow-hidden border-warning/40 shadow-sm">
+          <CardContent className="space-y-4">
+            {/* Header */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="relative flex size-3" aria-hidden="true">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-warning/50 motion-reduce:animate-none" />
+                <span className="relative inline-flex size-3 rounded-full bg-warning" />
+              </span>
+              <h3 className="text-base font-semibold sm:text-lg">
+                Séance en cours
+              </h3>
+              <Badge
+                variant="warning"
+                title="La séance a commencé et n’est pas encore terminée."
+              >
+                En cours
+              </Badge>
             </div>
-            <div className="flex flex-col gap-2 sm:min-w-44">
-              {permissions.canViewSessions && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setDialog({
-                      mode: "session",
-                      sessionId: activeSessions[0].id,
-                    })
-                  }
-                >
-                  <Info aria-hidden="true" />
-                  Voir la séance
-                </Button>
-              )}
-              {permissions.canCompleteSessions && (
-                <Button
-                  type="button"
-                  variant="success"
-                  disabled={
-                    pendingAction?.kind === "complete-session" &&
+
+            {/* Panel */}
+            <div className="flex flex-col gap-4 rounded-xl bg-info/10 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:gap-6">
+              <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
+                <SessionIllustration />
+
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div>
+                    <p className="break-words text-base font-semibold sm:text-lg">
+                      <PatientLink
+                        patientId={activeSessions[0].patientId}
+                        firstName={activeSessions[0].patient.firstName}
+                        lastName={activeSessions[0].patient.lastName}
+                        patientCode={activeSessions[0].patient.patientCode}
+                      />
+                    </p>
+                    <p className="mt-0.5 truncate text-sm text-muted">
+                      <span className="font-medium text-fg/70">Tuteur · </span>
+                      <GuardianLink
+                        patientId={activeSessions[0].patientId}
+                        firstName={activeSessions[0].patient.guardian.firstName}
+                        lastName={activeSessions[0].patient.guardian.lastName}
+                      />
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1.5 shadow-sm">
+                      <Clock3 aria-hidden="true" className="size-4 text-info" />
+                      <LiveElapsed startedAt={activeSessions[0].startedAt} />
+                    </span>
+                    <Badge
+                      variant="outline"
+                      title="Type de prise en charge en cours."
+                    >
+                      {sessionKinds[activeSessions[0].kind]}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="grid gap-2 min-[420px]:grid-cols-2 lg:flex lg:shrink-0 lg:flex-col lg:min-w-48">
+                {permissions.canViewSessions && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 w-full bg-surface"
+                    onClick={() =>
+                      setDialog({
+                        mode: "session",
+                        sessionId: activeSessions[0].id,
+                        initialSession: activeSessions[0],
+                      })
+                    }
+                  >
+                    <Info aria-hidden="true" />
+                    Détails de la séance
+                  </Button>
+                )}
+                {permissions.canCompleteSessions && (
+                  <Button
+                    type="button"
+                    variant="success"
+                    className="min-h-11 w-full"
+                    disabled={
+                      pendingAction?.kind === "complete-session" &&
+                      pendingAction.id === activeSessions[0].id
+                    }
+                    onClick={() => completeSession(activeSessions[0].id)}
+                  >
+                    {pendingAction?.kind === "complete-session" &&
+                    pendingAction.id === activeSessions[0].id ? (
+                      <Loader2 className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 aria-hidden="true" />
+                    )}
+                    {pendingAction?.kind === "complete-session" &&
                     pendingAction.id === activeSessions[0].id
-                  }
-                  onClick={() => completeSession(activeSessions[0].id)}
-                >
-                  {pendingAction?.kind === "complete-session" &&
-                  pendingAction.id === activeSessions[0].id ? (
-                    <Loader2 className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 aria-hidden="true" />
-                  )}
-                  {pendingAction?.kind === "complete-session" &&
-                  pendingAction.id === activeSessions[0].id
-                    ? "Terminaison…"
-                    : "Terminer la séance"}
-                </Button>
-              )}
+                      ? "Terminaison…"
+                      : "Terminer la séance"}
+                  </Button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -901,27 +921,49 @@ export function AppointmentsAgenda({
         <Card
           ref={waitingListRef}
           id="waiting-list"
-          className="scroll-mt-24 overflow-visible"
+          className="scroll-mt-24 overflow-visible rounded-2xl shadow-sm"
         >
-          <CardContent className="p-4">
-            <div className="sticky top-0 z-10 mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface pb-2">
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold">Salle d&apos;attente</h3>
-                {permissions.canViewWaitingList && (
-                  <Badge
-                    variant="secondary"
-                    title="Nombre de patients actuellement en attente d’être appelés."
-                  >
-                    {waitingEntries.length} en attente
-                  </Badge>
-                )}
+          <CardContent className="space-y-4">
+            {/* Header */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+                >
+                  <Users className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-semibold sm:text-lg">
+                      Salle d&apos;attente
+                    </h3>
+                    {permissions.canViewWaitingList && (
+                      <Badge
+                        variant="outline"
+                        className={
+                          waitingEntries.length > 0
+                            ? "border-primary/25 bg-primary/10 text-primary"
+                            : ""
+                        }
+                        title="Nombre de patients actuellement en attente d’être appelés."
+                      >
+                        {waitingEntries.length} en attente
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Patients arrivés, classés par ordre d’arrivée.
+                  </p>
+                </div>
               </div>
-              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+
+              <div className="grid gap-2 min-[420px]:grid-cols-2 sm:flex sm:shrink-0 sm:items-center">
                 {permissions.canViewWaitingList && (
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
+                    className="min-h-11 w-full sm:min-h-10 sm:w-auto"
                     onClick={reloadWaitingList}
                     disabled={isWaitingListLoading}
                   >
@@ -935,213 +977,268 @@ export function AppointmentsAgenda({
                 {permissions.canCreateWaitingList && (
                   <Button
                     type="button"
-                    size="sm"
-                    variant="info"
+                    className="min-h-11 w-full sm:min-h-10 sm:w-auto"
                     onClick={openWaitingModal}
                   >
                     <UserRound aria-hidden="true" />
-                    Enregistrer un patient en salle d&apos;attente
+                    <span className="sm:hidden">Enregistrer un patient</span>
+                    <span className="hidden sm:inline">
+                      Enregistrer un patient en salle d&apos;attente
+                    </span>
                   </Button>
                 )}
               </div>
             </div>
+
+            {/* Info: calm, neutral */}
             {permissions.canCallWaitingList && activeSessions.length > 0 && (
-              <p className="mt-3 rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-sm text-warning">
-                Terminez la séance en cours avant d&apos;appeler le patient
-                suivant.
-              </p>
+              <div
+                role="status"
+                className="flex items-center gap-3 rounded-xl border border-line bg-surface-soft px-3.5 py-3 text-sm text-fg"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-warning/10 text-warning"
+                >
+                  <TriangleAlert className="size-4" />
+                </span>
+                <p className="min-w-0">
+                  Terminez la séance en cours avant d&apos;appeler le patient
+                  suivant.
+                </p>
+              </div>
             )}
+
+            {/* Empty state */}
             {permissions.canViewWaitingList && waitingEntries.length === 0 && (
-              <p className="mt-3 text-sm text-muted">
-                {permissions.canCreateWaitingList
-                  ? "Salle d'attente vide."
-                  : "Aucun patient en attente."}
-              </p>
-            )}
-            <div className="max-h-[350px] overflow-y-auto pr-1">
-              {permissions.canViewWaitingList &&
-                sortedWaitingEntries.map((entry, index) => (
-                  <div
-                    key={entry.id}
-                    className="mt-3 space-y-4 rounded-xl border border-line bg-surface p-4"
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line px-5 py-10 text-center">
+                <Users aria-hidden="true" className="mb-3 size-10 text-muted" />
+                <h4 className="font-semibold text-fg">
+                  {permissions.canCreateWaitingList
+                    ? "Salle d’attente vide"
+                    : "Aucun patient en attente"}
+                </h4>
+                <p className="mt-1 max-w-md text-sm text-muted">
+                  Les patients enregistrés à leur arrivée apparaîtront ici.
+                </p>
+                {permissions.canCreateWaitingList && (
+                  <Button
+                    type="button"
+                    className="mt-4"
+                    onClick={openWaitingModal}
                   >
-                    {/* Ligne du haut : numéro + identité à gauche, badge dans le coin droit */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Tooltip
-                          content={`Ordre d’arrivée : ${index + 1}`}
-                          side="right"
-                        >
-                          <span
-                            tabIndex={0}
-                            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-soft text-sm font-semibold text-fg"
-                          >
-                            {index + 1}
-                          </span>
-                        </Tooltip>
+                    <UserRound aria-hidden="true" />
+                    Enregistrer un patient
+                  </Button>
+                )}
+              </div>
+            )}
 
-                        <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-                            <PatientLink
-                              patientId={entry.patientId}
-                              firstName={entry.patient.firstName}
-                              lastName={entry.patient.lastName}
-                              patientCode={entry.patient.patientCode}
-                            />
-                            {entry.appointment && (
-                              <Badge
-                                variant="outline"
-                                title="Le patient a aussi un rendez-vous à cette heure."
-                              >
-                                RDV {formatTime(entry.appointment.startAt)}
-                              </Badge>
-                            )}
-                          </p>
-                          <p className="mt-0.5 truncate text-sm text-muted">
-                            <GuardianLink
-                              patientId={entry.patientId}
-                              firstName={entry.patient.guardian.firstName}
-                              lastName={entry.patient.guardian.lastName}
-                            />
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Ligne du bas : pastilles de temps à gauche, actions à droite */}
-                    <div className="flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Tooltip
-                          content="Heure d’arrivée dans la salle d’attente."
-                          side="bottom"
-                        >
-                          <span
-                            tabIndex={0}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-surface-soft px-2.5 py-1.5 font-mono text-sm font-semibold"
+            {/* List */}
+            {permissions.canViewWaitingList &&
+              sortedWaitingEntries.length > 0 && (
+                <ol className="max-h-[420px] space-y-2.5 overflow-y-auto pe-1">
+                  {sortedWaitingEntries.map((entry, index) => {
+                    const isNext = index === 0;
+                    const callDisabled =
+                      activeSessions.length > 0 ||
+                      (!isClinicAdmin && !isReadyForNext) ||
+                      pendingAction?.kind === "call";
+                    return (
+                      <li
+                        key={entry.id}
+                        className={`flex flex-col gap-3 rounded-xl border p-3.5 transition-colors sm:p-4 lg:flex-row lg:items-center lg:gap-5 ${
+                          isNext
+                            ? "border-primary/25 bg-primary/5"
+                            : "border-line bg-surface hover:border-line-strong"
+                        }`}
+                      >
+                        {/* Identity */}
+                        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                          <Tooltip
+                            content={`Ordre d’arrivée : ${index + 1}`}
+                            side="right"
                           >
-                            <Clock3
-                              aria-hidden="true"
-                              className="size-4 text-muted"
-                            />
-                            {formatTime(entry.arrivedAt)}
-                          </span>
-                        </Tooltip>
-                        <WaitingElapsed startedAt={entry.arrivedAt} />
-                      </div>
+                            <span
+                              tabIndex={0}
+                              className={`grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold sm:size-11 ${
+                                isNext
+                                  ? "bg-primary text-primary-fg"
+                                  : "bg-surface-soft text-muted"
+                              }`}
+                            >
+                              {index + 1}
+                            </span>
+                          </Tooltip>
 
-                      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-                        {permissions.canCallWaitingList && (
-                          <Button
-                            className="w-full sm:w-auto"
-                            type="button"
-                            size="sm"
-                            variant="info"
-                            disabled={
-                              activeSessions.length > 0 ||
-                              (!isClinicAdmin && !isReadyForNext) ||
-                              pendingAction?.kind === "call"
-                            }
-                            title={
-                              activeSessions.length > 0
-                                ? "Terminez la séance en cours avant d'appeler le patient suivant."
-                                : !isClinicAdmin && !isReadyForNext
-                                  ? "Le praticien n'est pas encore prêt."
-                                  : "Appeler ce patient pour qu’il entre en consultation avec le praticien."
-                            }
-                            onClick={() => requestCallWaitingEntry(entry)}
-                          >
-                            {pendingAction?.kind === "call" &&
-                            pendingAction.id === entry.id ? (
-                              <Loader2
-                                className="animate-spin"
-                                aria-hidden="true"
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <p className="min-w-0 break-words font-semibold">
+                                <PatientLink
+                                  patientId={entry.patientId}
+                                  firstName={entry.patient.firstName}
+                                  lastName={entry.patient.lastName}
+                                  patientCode={entry.patient.patientCode}
+                                />
+                              </p>
+                              {isNext && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-primary/30 bg-primary/10 text-primary"
+                                  title="Premier patient arrivé, prochain à appeler."
+                                >
+                                  Prochain
+                                </Badge>
+                              )}
+                              {entry.appointment && (
+                                <Badge
+                                  variant="outline"
+                                  title="Le patient a aussi un rendez-vous à cette heure."
+                                >
+                                  RDV {formatTime(entry.appointment.startAt)}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="truncate text-sm text-muted">
+                              <span className="font-medium text-fg/70">
+                                Tuteur ·{" "}
+                              </span>
+                              <GuardianLink
+                                patientId={entry.patientId}
+                                firstName={entry.patient.guardian.firstName}
+                                lastName={entry.patient.guardian.lastName}
                               />
-                            ) : (
-                              <PhoneCall aria-hidden="true" />
-                            )}
-                            {pendingAction?.kind === "call" &&
-                            pendingAction.id === entry.id
-                              ? "Appel…"
-                              : "Appeler"}
-                          </Button>
-                        )}
-                        {permissions.canCancelWaitingList && (
-                          <Button
-                            className="w-full sm:w-auto"
-                            type="button"
-                            size="sm"
-                            variant="destructive"
-                            title="Retirer ce patient de la salle d’attente."
-                            disabled={
-                              pendingAction?.kind === "cancel-waiting" &&
-                              pendingAction.id === entry.id
-                            }
-                            onClick={() =>
-                              setDialog({ mode: "cancel-waiting", entry })
-                            }
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Times */}
+                        <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                          <Tooltip
+                            content="Heure d’arrivée dans la salle d’attente."
+                            side="bottom"
                           >
-                            <XCircle aria-hidden="true" />
-                            Annuler
-                          </Button>
+                            <span
+                              tabIndex={0}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-soft px-2.5 py-1.5 font-mono text-sm font-semibold text-fg"
+                            >
+                              <Clock3
+                                aria-hidden="true"
+                                className="size-4 text-muted"
+                              />
+                              {formatTime(entry.arrivedAt)}
+                            </span>
+                          </Tooltip>
+                          <WaitingElapsed startedAt={entry.arrivedAt} />
+                        </div>
+
+                        {/* Actions */}
+                        {(permissions.canCallWaitingList ||
+                          permissions.canCancelWaitingList) && (
+                          <div className="grid grid-cols-2 gap-2 border-t border-line pt-3 sm:flex sm:items-center sm:justify-end lg:shrink-0 lg:border-0 lg:pt-0">
+                            {permissions.canCallWaitingList && (
+                              <Button
+                                className="min-h-11 w-full sm:w-auto lg:min-h-10"
+                                type="button"
+                                size="sm"
+                                variant={callDisabled ? "outline" : "default"}
+                                disabled={callDisabled}
+                                title={
+                                  activeSessions.length > 0
+                                    ? "Terminez la séance en cours avant d'appeler le patient suivant."
+                                    : !isClinicAdmin && !isReadyForNext
+                                      ? "Le praticien n'est pas encore prêt."
+                                      : "Appeler ce patient pour qu’il entre en consultation avec le praticien."
+                                }
+                                onClick={() => requestCallWaitingEntry(entry)}
+                              >
+                                {pendingAction?.kind === "call" &&
+                                pendingAction.id === entry.id ? (
+                                  <Loader2
+                                    className="animate-spin"
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <Megaphone aria-hidden="true" />
+                                )}
+                                {pendingAction?.kind === "call" &&
+                                pendingAction.id === entry.id
+                                  ? "Appel…"
+                                  : "Appeler"}
+                              </Button>
+                            )}
+                            {permissions.canCancelWaitingList && (
+                              <Button
+                                className="min-h-11 w-full border-danger/30 text-danger hover:bg-danger/10 hover:text-danger sm:w-auto lg:min-h-10"
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                title="Retirer ce patient de la salle d’attente."
+                                disabled={
+                                  pendingAction?.kind === "cancel-waiting" &&
+                                  pendingAction.id === entry.id
+                                }
+                                onClick={() =>
+                                  setDialog({ mode: "cancel-waiting", entry })
+                                }
+                              >
+                                <XCircle aria-hidden="true" />
+                                Annuler
+                              </Button>
+                            )}
+                          </div>
                         )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-            </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
           </CardContent>
         </Card>
       )}
       {activeSessions.length > 1 && (
-        <div
-          role="alert"
-          className="rounded-xl border border-warning/40 bg-warning/10 p-4"
-        >
-          <div className="flex items-start gap-3">
-            <TriangleAlert
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-warning"
-            />
-            <div className="min-w-0">
-              <h3 className="font-semibold">
-                Plusieurs séances sont marquées « en cours »
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                Le cabinet ne peut démarrer qu’une séance à la fois. Vérifiez
-                ces dossiers et terminez les séances déjà achevées.
-              </p>
-              <ul className="mt-3 space-y-2">
-                {activeSessions.map((session) => (
-                  <li
-                    key={session.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/20 bg-surface px-3 py-2 text-sm"
+        <Alert variant="warning">
+          <h3 className="font-semibold">
+            Plusieurs séances sont marquées « en cours »
+          </h3>
+          <p className="mt-1 text-sm text-muted">
+            Le cabinet ne peut démarrer qu’une séance à la fois. Vérifiez ces
+            dossiers et terminez les séances déjà achevées.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {activeSessions.map((session) => (
+              <li
+                key={session.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/20 bg-surface px-3 py-2 text-sm"
+              >
+                <span className="min-w-0">
+                  <span className="font-medium">
+                    {session.patient.firstName} {session.patient.lastName}
+                  </span>
+                  <span className="ms-2 text-muted">
+                    Depuis {formatDateTime(session.startedAt)}
+                  </span>
+                </span>
+                {permissions.canViewSessions && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setDialog({
+                        mode: "session",
+                        sessionId: session.id,
+                        initialSession: session,
+                      })
+                    }
                   >
-                    <span className="min-w-0">
-                      <span className="font-medium">
-                        {session.patient.firstName} {session.patient.lastName}
-                      </span>
-                      <span className="ms-2 text-muted">
-                        Depuis {formatDateTime(session.startedAt)}
-                      </span>
-                    </span>
-                    {permissions.canViewSessions && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          setDialog({ mode: "session", sessionId: session.id })
-                        }
-                      >
-                        Ouvrir la séance
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
+                    Ouvrir la séance
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Alert>
       )}
       <div className="space-y-3">
         {/* <div className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface-soft p-1">
@@ -1424,10 +1521,10 @@ export function AppointmentsAgenda({
                             </span>
                           </Tooltip>
                           {entry.value.status === "IN_PROGRESS" ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-info/10 px-2 py-1">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-teal-soft px-2 py-1">
                               <Clock3
                                 aria-hidden="true"
-                                className="size-4 text-info"
+                                className="size-4 text-teal"
                               />
                               <LiveElapsed startedAt={entry.value.startedAt} />
                             </span>
@@ -1439,7 +1536,7 @@ export function AppointmentsAgenda({
                               >
                                 <span
                                   tabIndex={0}
-                                  className="inline-flex items-center gap-1.5 rounded-md bg-info/10 px-2 py-1 text-info"
+                                  className="inline-flex items-center gap-1.5 rounded-md bg-steel-soft px-2 py-1 text-fg"
                                 >
                                   <Clock3
                                     aria-hidden="true"
@@ -1463,6 +1560,7 @@ export function AppointmentsAgenda({
                             setDialog({
                               mode: "session",
                               sessionId: entry.value.id,
+                              initialSession: entry.value,
                             })
                           }
                         >
@@ -1687,9 +1785,11 @@ export function AppointmentsAgenda({
       )}
       {dialog?.mode === "session" && (
         <SessionDetail
+          key={dialog.sessionId}
           sessionId={dialog.sessionId}
           base={base}
           permissions={permissions}
+          initialSession={dialog.initialSession}
           onClose={() => setDialog(null)}
         />
       )}
@@ -1810,6 +1910,34 @@ export function AppointmentsAgenda({
         />
       )}
     </section>
+  );
+}
+
+function SessionIllustration() {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className="grid size-20 shrink-0 place-items-center rounded-2xl bg-teal-soft text-teal sm:size-24 lg:size-28"
+      >
+        <Stethoscope className="size-9 sm:size-10" />
+      </span>
+    );
+  }
+
+  return (
+    <Image
+      src="/images/session-in-progress.png"
+      alt=""
+      aria-hidden="true"
+      width={480}
+      height={360}
+      unoptimized
+      onError={() => setFailed(true)}
+      className="h-20 w-auto shrink-0 select-none object-contain sm:h-24 lg:h-28"
+    />
   );
 }
 
@@ -2000,15 +2128,15 @@ function AppointmentRow({
             </span>
           </Tooltip>
           {appointment.status === "CHECKED_IN" && (
-            <span className="inline-flex items-center gap-2 rounded-lg bg-warning/10 px-2 py-1 text-sm text-warning">
-              <UserCheck aria-hidden="true" className="size-4" />
+            <span className="inline-flex items-center gap-2 rounded-lg bg-surface-soft px-2 py-1 text-sm text-fg">
+              <UserCheck aria-hidden="true" className="size-4 text-warning" />
               <span className="font-medium">Patient en salle d’attente</span>
             </span>
           )}
           <Tooltip content="Durée prévue du rendez-vous." side="bottom">
             <span
               tabIndex={0}
-              className="inline-flex items-center gap-1.5 rounded-md bg-info/10 px-2 py-1 text-sm font-semibold text-info"
+              className="inline-flex items-center gap-1.5 rounded-md bg-steel-soft px-2 py-1 text-sm font-semibold text-fg"
             >
               <Clock3 aria-hidden="true" className="size-4" />
               {appointment.durationMinutes} min
@@ -2054,7 +2182,7 @@ function AppointmentRow({
             >
               <span
                 tabIndex={0}
-                className="inline-flex items-center gap-2 rounded-lg bg-warning/10 px-3 py-2 text-warning"
+                className="inline-flex items-center gap-2 rounded-lg bg-teal-soft px-3 py-2 text-teal"
               >
                 <Clock3 aria-hidden="true" className="size-4" />
                 <span>
@@ -2398,7 +2526,7 @@ function AppointmentDetail({ dialog, setDialog }) {
           </div>
         </section>
         {appointment.sessions?.[0] && (
-          <section className="rounded-xl border border-warning/30 bg-warning/5 p-4">
+          <section className="rounded-xl border border-teal/25 bg-teal-soft p-4">
             <h3 className="font-semibold">Séance associée</h3>
             <p className="mt-1 text-sm text-muted">
               Démarrée à {formatTime(appointment.sessions[0].startedAt)} ·{" "}
@@ -2416,7 +2544,7 @@ function AppointmentDetail({ dialog, setDialog }) {
           </section>
         )}
         {appointment.cancellationReason && (
-          <section className="rounded-lg border border-danger/20 bg-danger/5 p-3">
+          <section className="rounded-lg border border-danger/20 bg-danger-soft p-3">
             <h3 className="text-sm font-semibold text-danger">
               Motif d’annulation
             </h3>
@@ -2437,8 +2565,17 @@ function AppointmentDetail({ dialog, setDialog }) {
   );
 }
 
-export function SessionDetail({ sessionId, base, permissions, onClose }) {
-  const [session, setSession] = useState(null);
+export function SessionDetail({
+  sessionId,
+  base,
+  permissions,
+  onClose,
+  initialSession = null,
+}) {
+  const [session, setSession] = useState(initialSession);
+  const [sessionDetailsLoading, setSessionDetailsLoading] = useState(
+    Boolean(initialSession),
+  );
   const [error, setError] = useState("");
   const [noteDialog, setNoteDialog] = useState(null);
   const [completing, setCompleting] = useState(false);
@@ -2461,8 +2598,7 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
 
   const loadingPackages = Boolean(
     manualPackageLoading ||
-      (session?.patientId &&
-        loadedPackagesForPatientId !== session.patientId),
+    (session?.patientId && loadedPackagesForPatientId !== session.patientId),
   );
 
   useEffect(() => {
@@ -2471,11 +2607,16 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
       .then(({ session }) => {
         if (active) setSession(session);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        if (active && !initialSession) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setSessionDetailsLoading(false);
+      });
     return () => {
       active = false;
     };
-  }, [base, sessionId]);
+  }, [base, sessionId, initialSession]);
 
   useEffect(() => {
     if (!session?.patientId) return;
@@ -2702,12 +2843,12 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
                   : "Calculée à la fin"}
               </DetailItem>
               <DetailItem label="Facturation">
-                {session.patientPackage ? (
+                {session.patientPackage || session.patientPackageId ? (
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="success">Déduite du forfait</Badge>
                     <span className="text-xs text-muted">
                       (
-                      {session.patientPackage.package?.name ||
+                      {session.patientPackage?.package?.name ||
                         "Forfait sur mesure"}
                       )
                     </span>
@@ -2739,7 +2880,11 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">
-                Notes de séance ({session.sessionNotes.length})
+                Notes de séance (
+                {session.sessionNotes?.length ??
+                  session._count?.sessionNotes ??
+                  0}
+                )
               </h3>
               {permissions.canCreateSessionNotes && (
                 <Button
@@ -2753,11 +2898,21 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
                 </Button>
               )}
             </div>
-            {session.sessionNotes.length === 0 ? (
+            {sessionDetailsLoading && !Array.isArray(session.sessionNotes) ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-lg border border-line bg-surface-soft p-4 text-sm text-muted"
+              >
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                Chargement des notes de séance…
+              </div>
+            ) : Array.isArray(session.sessionNotes) &&
+              session.sessionNotes.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">
                 Aucune note n’a encore été ajoutée.
               </p>
-            ) : (
+            ) : Array.isArray(session.sessionNotes) ? (
               <div className="space-y-2">
                 {session.sessionNotes.map((note) => (
                   <article
@@ -2802,7 +2957,7 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
                   </article>
                 ))}
               </div>
-            )}
+            ) : null}
           </section>
           {/* Facturation section */}
           {session.status === "COMPLETED" &&
@@ -2810,7 +2965,7 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
             !session.patientPackageId &&
             (permissions.canConsumePatientPackages ||
               permissions.canCreatePayments) && (
-              <section className="space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-4">
+              <section className="space-y-2 rounded-xl border border-warning/40 bg-warning-soft p-4">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                   <Coins className="size-4 text-warning" aria-hidden="true" />
                   Encaissement de la séance
@@ -2821,7 +2976,15 @@ export function SessionDetail({ sessionId, base, permissions, onClose }) {
                 </p>
                 <div className="flex flex-col items-start gap-2 pt-1">
                   {loadingPackages ? (
-                    <p className="pt-1 text-xs text-muted">
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="flex items-center gap-2 pt-1 text-xs text-muted"
+                    >
+                      <Loader2
+                        className="size-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
                       Vérification des forfaits du patient…
                     </p>
                   ) : packageLookupError ? (

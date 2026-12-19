@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Eye, EyeOff, RefreshCw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Alert } from "@/components/ui/alert";
 
 export function RequiredFieldsNotice() {
   return (
-    <p className="rounded-lg border border-danger/20 bg-danger/5 px-3 py-2 text-sm text-muted">
-      Les champs marqués d’une étoile rouge <span className="text-danger">*</span> sont obligatoires.
-    </p>
+    <Alert variant="info" className="rounded-lg px-3 py-2">
+      Les champs marqués d’une étoile <span className="font-bold text-danger">*</span> sont obligatoires.
+    </Alert>
   );
 }
 

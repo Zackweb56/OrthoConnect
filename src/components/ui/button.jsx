@@ -10,8 +10,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-fg hover:bg-primary-hover",
-        success: "bg-success/10 text-success hover:bg-success/20 focus-visible:ring-success/25",
-        info: "bg-info/10 text-info hover:bg-info/20 focus-visible:ring-info/25",
+        success: "bg-success text-primary-fg hover:brightness-95 focus-visible:ring-success/25",
+        info: "bg-info text-primary-fg hover:brightness-95 focus-visible:ring-info/25",
+        warning: "bg-warning text-primary-fg hover:brightness-95 focus-visible:ring-warning/25",
         outline:
           "border-line bg-surface hover:bg-surface-soft hover:text-fg aria-expanded:bg-surface-soft aria-expanded:text-fg",
         secondary:
@@ -19,7 +20,7 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-surface-soft hover:text-fg aria-expanded:bg-surface-soft aria-expanded:text-fg",
         destructive:
-          "bg-danger/10 text-danger hover:bg-danger/20 focus-visible:border-danger/40 focus-visible:ring-danger/20",
+          "bg-danger text-primary-fg hover:brightness-95 focus-visible:border-danger/40 focus-visible:ring-danger/20",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

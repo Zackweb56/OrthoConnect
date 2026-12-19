@@ -5,6 +5,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Search,
   Shield,
   Trash2,
   UserPlus,
@@ -381,7 +382,7 @@ export function UsersRolesManagement({ clinicSlug, permissions, currentUserId })
               }`}
             >
               <span
-                className={`inline-block size-4 rounded-full bg-white transition-transform ${
+                className={`inline-block size-4 rounded-full bg-surface transition-transform ${
                   user.isActive ? "translate-x-5" : "translate-x-1"
                 }`}
               />
@@ -519,41 +520,32 @@ export function UsersRolesManagement({ clinicSlug, permissions, currentUserId })
       <ErrorBanner message={error} />
 
       {permissions.canViewRoles && (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle>Rôles et permissions</CardTitle>
-              <p className="mt-1 text-sm text-muted">
-                Les rôles système ne peuvent pas être modifiés.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                disabled={isLoading}
-                aria-label="Actualiser les rôles"
-                title="Actualiser les rôles"
-                onClick={reloadData}
-              >
-                <RefreshCw
-                  className={isLoading ? "animate-spin" : ""}
+        <div className="space-y-3">
+          <div className="grid gap-3 rounded-xl border border-line bg-surface-soft p-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="role-search" className="text-sm font-medium">
+                Rechercher un rôle
+              </label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
                   aria-hidden="true"
                 />
-              </Button>
-              {permissions.canManageRoles && (
-                <Button type="button" onClick={openCreateRole}>
-                  <Plus aria-hidden="true" />
-                  Créer un rôle
-                </Button>
-              )}
+                <Input
+                  id="role-search"
+                  value={roleSearch}
+                  onChange={(event) => {
+                    setRoleSearch(event.target.value);
+                    setRolePage(1);
+                  }}
+                  className="ps-9"
+                  placeholder="Nom du rôle…"
+                />
+              </div>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="max-w-xs space-y-2">
+            <div className="space-y-2">
               <label htmlFor="role-type-filter" className="text-sm font-medium">
-                Filtrer les rôles
+                Type de rôle
               </label>
               <select
                 id="role-type-filter"
@@ -569,127 +561,176 @@ export function UsersRolesManagement({ clinicSlug, permissions, currentUserId })
                 <option value="custom">Rôles personnalisés</option>
               </select>
             </div>
-            <DataTable
-              columns={roleColumns}
-              rows={roleRows}
-              total={visibleRoles.length}
-              page={rolePage}
-              pageSize={pageSize}
-              search={roleSearch}
-              sortBy={roleSortBy}
-              sortDirection={roleSortDirection}
-              isLoading={isLoading}
-              emptyMessage="Aucun rôle ne correspond à la recherche."
-              onSearch={(value) => {
-                setRoleSearch(value);
-                setRolePage(1);
+          </div>
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle>Rôles et permissions</CardTitle>
+                <p className="mt-1 text-sm text-muted">
+                  Les rôles système ne peuvent pas être modifiés.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  disabled={isLoading}
+                  aria-label="Actualiser les rôles"
+                  title="Actualiser les rôles"
+                  onClick={reloadData}
+                >
+                  <RefreshCw
+                    className={isLoading ? "animate-spin" : ""}
+                    aria-hidden="true"
+                  />
+                </Button>
+                {permissions.canManageRoles && (
+                  <Button type="button" onClick={openCreateRole}>
+                    <Plus aria-hidden="true" />
+                    Créer un rôle
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <DataTable
+                columns={roleColumns}
+                rows={roleRows}
+                total={visibleRoles.length}
+                page={rolePage}
+                pageSize={pageSize}
+                sortBy={roleSortBy}
+                sortDirection={roleSortDirection}
+                isLoading={isLoading}
+                emptyMessage="Aucun rôle ne correspond à la recherche."
+                showSearch={false}
+                onSort={sortRoles}
+                onPageChange={setRolePage}
+              />
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <div className="grid gap-3 rounded-xl border border-line bg-surface-soft p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-2">
+            <label htmlFor="user-search" className="text-sm font-medium">
+              Rechercher un utilisateur
+            </label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <Input
+                id="user-search"
+                value={userSearch}
+                onChange={(event) => {
+                  setIsLoading(true);
+                  setUserSearch(event.target.value);
+                  setUserPage(1);
+                }}
+                className="ps-9"
+                placeholder="Nom ou adresse e-mail…"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="user-status-filter" className="text-sm font-medium">
+              Statut
+            </label>
+            <select
+              id="user-status-filter"
+              value={statusFilter}
+              onChange={(event) => {
+                setIsLoading(true);
+                setStatusFilter(event.target.value);
+                setUserPage(1);
               }}
-              onSort={sortRoles}
-              onPageChange={setRolePage}
+              className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+            >
+              <option value="all">Tous les statuts</option>
+              <option value="active">Actifs</option>
+              <option value="inactive">Désactivés</option>
+            </select>
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="user-role-filter" className="text-sm font-medium">
+              Rôle
+            </label>
+            <select
+              id="user-role-filter"
+              value={userRoleFilter}
+              onChange={(event) => {
+                setIsLoading(true);
+                setUserRoleFilter(event.target.value);
+                setUserPage(1);
+              }}
+              className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+            >
+              <option value="">Tous les rôles</option>
+              {userRoles.map((role) => (
+                <option key={role.name} value={role.name}>
+                  {roleLabel(role.name)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle>Utilisateurs</CardTitle>
+              <p className="mt-1 text-sm text-muted">
+                Membres associés à ce cabinet.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                disabled={isLoading}
+                aria-label="Actualiser les utilisateurs"
+                title="Actualiser les utilisateurs"
+                onClick={reloadData}
+              >
+                <RefreshCw
+                  className={isLoading ? "animate-spin" : ""}
+                  aria-hidden="true"
+                />
+              </Button>
+              {permissions.canCreateUsers && (
+                <Button type="button" onClick={openCreateUser}>
+                  <UserPlus aria-hidden="true" />
+                  Inviter un utilisateur
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            <DataTable
+              columns={userColumns}
+              rows={users}
+              total={userTotal}
+              page={userPage}
+              pageSize={pageSize}
+              sortBy={userSortBy}
+              sortDirection={userSortDirection}
+              isLoading={isLoading}
+              emptyMessage="Aucun utilisateur associé à ce cabinet."
+              showSearch={false}
+              onSort={sortUsers}
+              onPageChange={(page) => {
+                setIsLoading(true);
+                setUserPage(page);
+              }}
             />
           </CardContent>
         </Card>
-      )}
-
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <div>
-            <CardTitle>Utilisateurs</CardTitle>
-            <p className="mt-1 text-sm text-muted">
-              Membres associés à ce cabinet.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              disabled={isLoading}
-              aria-label="Actualiser les utilisateurs"
-              title="Actualiser les utilisateurs"
-              onClick={reloadData}
-            >
-              <RefreshCw
-                className={isLoading ? "animate-spin" : ""}
-                aria-hidden="true"
-              />
-            </Button>
-            {permissions.canCreateUsers && (
-              <Button type="button" onClick={openCreateUser}>
-                <UserPlus aria-hidden="true" />
-                Inviter un utilisateur
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label htmlFor="user-status-filter" className="text-sm font-medium">
-                Filtrer par statut
-              </label>
-              <select
-                id="user-status-filter"
-                value={statusFilter}
-                onChange={(event) => {
-                  setIsLoading(true);
-                  setStatusFilter(event.target.value);
-                  setUserPage(1);
-                }}
-                className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm"
-              >
-                <option value="all">Tous les statuts</option>
-                <option value="active">Actifs</option>
-                <option value="inactive">Désactivés</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="user-role-filter" className="text-sm font-medium">
-                Filtrer par rôle
-              </label>
-              <select
-                id="user-role-filter"
-                value={userRoleFilter}
-                onChange={(event) => {
-                  setIsLoading(true);
-                  setUserRoleFilter(event.target.value);
-                  setUserPage(1);
-                }}
-                className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm"
-              >
-                <option value="">Tous les rôles</option>
-                {userRoles.map((role) => (
-                  <option key={role.name} value={role.name}>
-                    {roleLabel(role.name)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <DataTable
-            columns={userColumns}
-            rows={users}
-            total={userTotal}
-            page={userPage}
-            pageSize={pageSize}
-            search={userSearch}
-            sortBy={userSortBy}
-            sortDirection={userSortDirection}
-            isLoading={isLoading}
-            emptyMessage="Aucun utilisateur associé à ce cabinet."
-            onSearch={(value) => {
-              setIsLoading(true);
-              setUserSearch(value);
-              setUserPage(1);
-            }}
-            onSort={sortUsers}
-            onPageChange={(page) => {
-              setIsLoading(true);
-              setUserPage(page);
-            }}
-          />
-        </CardContent>
-      </Card>
+      </div>
 
       {userDialog && (
         <Modal

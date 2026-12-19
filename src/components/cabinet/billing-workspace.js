@@ -294,7 +294,7 @@ export function BillingWorkspace({ clinicSlug, permissions }) {
 
       <ErrorBanner message={error} />
 
-      <div className="flex items-start gap-2.5 rounded-lg bg-info/10 p-3.5 text-sm text-info">
+      <div className="flex items-start gap-2.5 rounded-lg bg-info/15 p-3.5 text-sm text-info">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <p>
           Gérez les forfaits de la clinique, les ventes et les encaissements.
@@ -354,7 +354,7 @@ export function BillingWorkspace({ clinicSlug, permissions }) {
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Total encaissé récent
                       </p>
-                      <span className="flex size-8 items-center justify-center rounded-lg bg-success/10 text-success">
+                      <span className="flex size-8 items-center justify-center rounded-lg bg-success/15 text-success">
                         <Coins className="size-4" aria-hidden="true" />
                       </span>
                     </div>
@@ -394,7 +394,7 @@ export function BillingWorkspace({ clinicSlug, permissions }) {
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Forfaits souscrits
                       </p>
-                      <span className="flex size-8 items-center justify-center rounded-lg bg-info/10 text-info">
+                      <span className="flex size-8 items-center justify-center rounded-lg bg-info/15 text-info">
                         <Receipt className="size-4" aria-hidden="true" />
                       </span>
                     </div>

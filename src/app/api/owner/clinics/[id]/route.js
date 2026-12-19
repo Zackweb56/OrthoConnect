@@ -40,12 +40,17 @@ export const GET = ownerRoute(async (request, { params }) => {
     { sortBy: "created_at", sortDirection: "desc" },
   );
   const status = searchParams.get("status") ?? "all";
-  if (!["all", "pending", "paid"].includes(status)) {
+  const method = searchParams.get("method") ?? "all";
+  if (!["all", "pending", "paid", "failed"].includes(status)) {
     throw new ApiError("Le filtre de statut est invalide.", 422);
+  }
+  if (!["all", "cash", "bank_transfer"].includes(method)) {
+    throw new ApiError("Le filtre de mode de paiement est invalide.", 422);
   }
   const paymentsWhere = {
     clinicId: clinic.id,
     ...(status !== "all" ? { status } : {}),
+    ...(method !== "all" ? { method } : {}),
     ...(query.search ? { reference: { contains: query.search } } : {}),
   };
   const orderBy =
@@ -63,6 +68,7 @@ export const GET = ownerRoute(async (request, { params }) => {
     planLocked,
     currentPeriodPayment,
     nextPeriodPayment,
+    subscriptionHistory,
   ] = await Promise.all([
     prisma.payment.findMany({
       where: paymentsWhere,
@@ -104,6 +110,42 @@ export const GET = ownerRoute(async (request, { params }) => {
           select: { periodStartsAt: true, periodEndsAt: true },
         })
       : Promise.resolve(null),
+    prisma.subscription.findMany({
+      where: { clinicId: clinic.id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        status: true,
+        startsAt: true,
+        endsAt: true,
+        trialEndsAt: true,
+        cancelledAt: true,
+        createdAt: true,
+        plan: {
+          select: {
+            name: true,
+            price: true,
+            billingInterval: true,
+            trialDays: true,
+          },
+        },
+        payments: {
+          orderBy: [{ periodStartsAt: "desc" }, { createdAt: "desc" }],
+          select: {
+            id: true,
+            amount: true,
+            status: true,
+            method: true,
+            reference: true,
+            notes: true,
+            paidAt: true,
+            periodStartsAt: true,
+            periodEndsAt: true,
+            createdAt: true,
+          },
+        },
+      },
+    }),
   ]);
 
   let currentPeriod = null;
@@ -143,6 +185,10 @@ export const GET = ownerRoute(async (request, { params }) => {
   return Response.json({
     clinic,
     subscription,
+    subscriptionHistory: subscriptionHistory.map((item) => ({
+      ...item,
+      status: normalizeExpiredSubscription(item).status,
+    })),
     payments,
     totalPayments,
     page: query.page,

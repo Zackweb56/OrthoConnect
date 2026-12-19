@@ -17,7 +17,8 @@ const invoiceSchema = z.object({
 });
 
 const listQuerySchema = z.object({
-  status: z.enum(["all", "pending", "paid"]).default("all"),
+  status: z.enum(["all", "pending", "paid", "failed"]).default("all"),
+  method: z.enum(["all", "cash", "bank_transfer"]).default("all"),
 });
 
 export const GET = ownerRoute(async (request) => {
@@ -27,11 +28,13 @@ export const GET = ownerRoute(async (request) => {
     ["clinic", "amount", "created_at", "paid_at"],
     { sortBy: "created_at", sortDirection: "desc" },
   );
-  const { status } = listQuerySchema.parse({
+  const { status, method } = listQuerySchema.parse({
     status: searchParams.get("status") ?? "all",
+    method: searchParams.get("method") ?? "all",
   });
   const where = {
     ...(status !== "all" ? { status } : {}),
+    ...(method !== "all" ? { method } : {}),
     ...(query.search
       ? {
           OR: [

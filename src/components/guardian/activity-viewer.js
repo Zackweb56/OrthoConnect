@@ -420,7 +420,7 @@ function ActivityInteractiveStage({ activity }) {
             <video
               controls
               playsInline
-              className="w-full overflow-hidden rounded-2xl border border-line bg-black/5"
+              className="w-full overflow-hidden rounded-2xl border border-line bg-fg/5"
             >
               <source src={activity.media.url} />
               Votre navigateur ne supporte pas la lecture vidéo.
@@ -808,7 +808,7 @@ function MetronomeGame({ bpm, words }) {
               key={`${word}-${idx}`}
               className={`rounded-2xl border-2 p-4 text-center text-lg font-bold transition-all ${
                 active
-                  ? "scale-105 border-accent bg-accent/15 text-fg shadow-sm"
+                  ? "scale-105 border-accent bg-accent/1 text-fg shadow-sm"
                   : "border-line bg-surface-soft/40 text-muted"
               }`}
             >

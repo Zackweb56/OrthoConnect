@@ -52,26 +52,29 @@ const planStatuses = {
   DRAFT: {
     label: "Brouillon",
     variant: "secondary",
-    description: "Brouillon : Plan en préparation, la prise en charge n’a pas encore commencé.",
+    description:
+      "Brouillon : Plan en préparation, la prise en charge n’a pas encore commencé.",
   },
   ACTIVE: {
     label: "Actif",
-    variant: "success",
-    description: "Actif : La rééducation est actuellement en cours selon ce plan thérapeutique.",
+    variant: "teal",
+    description:
+      "Actif : La rééducation est actuellement en cours selon ce plan thérapeutique.",
   },
   PAUSED: {
     label: "En pause",
-    variant: "warning",
-    description: "En pause : Prise en charge temporairement suspendue (ex. vacances, indisponibilité).",
+    variant: "info",
+    description:
+      "En pause : Prise en charge temporairement suspendue (ex. vacances, indisponibilité).",
   },
   COMPLETED: {
     label: "Terminé",
-    variant: "info",
+    variant: "olive",
     description: "Terminé : Les objectifs du plan thérapeutique sont achevés.",
   },
   CANCELLED: {
     label: "Annulé",
-    variant: "danger",
+    variant: "coral",
     description: "Annulé : Ce plan a été arrêté avant son terme.",
   },
 };
@@ -89,27 +92,31 @@ const goalStatuses = {
   NOT_STARTED: {
     label: "À commencer",
     variant: "secondary",
-    description: "À commencer : Cet objectif n’a pas encore été abordé en séance.",
+    description:
+      "À commencer : Cet objectif n’a pas encore été abordé en séance.",
   },
   IN_PROGRESS: {
     label: "En cours",
-    variant: "info",
+    variant: "teal",
     description: "En cours : La thérapie pour cet objectif est active.",
   },
   ACHIEVED: {
     label: "Atteint",
     variant: "success",
-    description: "Atteint : L’objectif fixé a été pleinement acquis en rééducation.",
+    description:
+      "Atteint : L’objectif fixé a été pleinement acquis en rééducation.",
   },
   PARTIALLY_ACHIEVED: {
     label: "Partiellement atteint",
-    variant: "warning",
-    description: "Partiellement atteint : Des progrès sont observés, mais l’objectif reste à consolider.",
+    variant: "info",
+    description:
+      "Partiellement atteint : Des progrès sont observés, mais l’objectif reste à consolider.",
   },
   ABANDONED: {
     label: "Abandonné",
-    variant: "destructive",
-    description: "Abandonné : Cet objectif a été retiré ou jugé non prioritaire pour la suite du suivi.",
+    variant: "coral",
+    description:
+      "Abandonné : Cet objectif a été retiré ou jugé non prioritaire pour la suite du suivi.",
   },
 };
 
@@ -156,7 +163,10 @@ export function TherapyWorkspace({
   const [fieldErrors, setFieldErrors] = useState({});
   const [expandedRevision, setExpandedRevision] = useState(null);
   const [statusModal, setStatusModal] = useState(false);
-  const [statusForm, setStatusForm] = useState({ status: "", changeReason: "" });
+  const [statusForm, setStatusForm] = useState({
+    status: "",
+    changeReason: "",
+  });
   const [goalAssignments, setGoalAssignments] = useState([]);
   const [goalAssignmentModal, setGoalAssignmentModal] = useState(null);
   const [goalAssignmentForm, setGoalAssignmentForm] = useState({
@@ -173,7 +183,9 @@ export function TherapyWorkspace({
         apiRequest(planBase),
         apiRequest(`${base}/clinical-references`),
         permissions.canViewAssessments
-          ? apiRequest(`${base}/assessments?patientId=${encodeURIComponent(patientId)}`)
+          ? apiRequest(
+              `${base}/assessments?patientId=${encodeURIComponent(patientId)}`,
+            )
           : Promise.resolve({ assessments: [] }),
       ];
       const results = await Promise.allSettled(requests);
@@ -201,12 +213,21 @@ export function TherapyWorkspace({
     return () => {
       active = false;
     };
-  }, [base, patientId, permissions.canManageGoals, permissions.canViewAssessments, planBase, refresh]);
+  }, [
+    base,
+    patientId,
+    permissions.canManageGoals,
+    permissions.canViewAssessments,
+    planBase,
+    refresh,
+  ]);
 
   useEffect(() => {
     if (!permissions.canViewActivities) return undefined;
     let active = true;
-    apiRequest(`${base}/activities/assignments?patientId=${encodeURIComponent(patientId)}`)
+    apiRequest(
+      `${base}/activities/assignments?patientId=${encodeURIComponent(patientId)}`,
+    )
       .then(({ assignments }) => {
         if (active) setGoalAssignments(assignments);
       })
@@ -254,8 +275,12 @@ export function TherapyWorkspace({
     setPlanForm({
       title: plan.title ?? "",
       status: plan.status,
-      startDate: plan.startDate ? new Date(plan.startDate).toISOString().slice(0, 10) : "",
-      endDate: plan.endDate ? new Date(plan.endDate).toISOString().slice(0, 10) : "",
+      startDate: plan.startDate
+        ? new Date(plan.startDate).toISOString().slice(0, 10)
+        : "",
+      endDate: plan.endDate
+        ? new Date(plan.endDate).toISOString().slice(0, 10)
+        : "",
       summary: plan.summary ?? "",
       assessmentId: plan.assessmentId ?? "",
     });
@@ -274,9 +299,12 @@ export function TherapyWorkspace({
       setStatusModal(false);
       return;
     }
-    const requiresReason = statusForm.status === "PAUSED" || statusForm.status === "CANCELLED";
+    const requiresReason =
+      statusForm.status === "PAUSED" || statusForm.status === "CANCELLED";
     if (requiresReason && !statusForm.changeReason.trim()) {
-      setFieldErrors({ changeReason: "La raison du changement est requise pour ce statut." });
+      setFieldErrors({
+        changeReason: "La raison du changement est requise pour ce statut.",
+      });
       return;
     }
     setIsSaving(true);
@@ -302,14 +330,20 @@ export function TherapyWorkspace({
 
   function openGoalEditor(goal = null) {
     setFieldErrors({});
-    setGoalForm(goal ? {
-      title: goal.title,
-      description: goal.description ?? "",
-      status: goal.status,
-      targetDate: goal.targetDate ? new Date(goal.targetDate).toISOString().slice(0, 10) : "",
-      skillId: goal.skillId ?? "",
-      difficultyId: goal.difficultyId ?? "",
-    } : emptyGoalForm);
+    setGoalForm(
+      goal
+        ? {
+            title: goal.title,
+            description: goal.description ?? "",
+            status: goal.status,
+            targetDate: goal.targetDate
+              ? new Date(goal.targetDate).toISOString().slice(0, 10)
+              : "",
+            skillId: goal.skillId ?? "",
+            difficultyId: goal.difficultyId ?? "",
+          }
+        : emptyGoalForm,
+    );
     setGoalModal(goal ?? true);
   }
 
@@ -347,7 +381,9 @@ export function TherapyWorkspace({
     const editing = typeof goalModal === "object";
     try {
       await apiRequest(
-        editing ? `${planBase}/goals/${encodeURIComponent(goalModal.id)}` : `${planBase}/goals`,
+        editing
+          ? `${planBase}/goals/${encodeURIComponent(goalModal.id)}`
+          : `${planBase}/goals`,
         {
           method: editing ? "PATCH" : "POST",
           body: JSON.stringify({
@@ -362,7 +398,9 @@ export function TherapyWorkspace({
       );
       setGoalModal(null);
       setRefresh((value) => value + 1);
-      notifyToast(editing ? "L’objectif a été modifié." : "L’objectif a été ajouté.");
+      notifyToast(
+        editing ? "L’objectif a été modifié." : "L’objectif a été ajouté.",
+      );
     } catch (requestError) {
       setError(requestError.message);
       setFieldErrors(requestError.details ?? {});
@@ -384,7 +422,8 @@ export function TherapyWorkspace({
           activityKey: goalAssignmentForm.activityKey,
           therapyGoalId: goalAssignmentModal.id,
           repetitions:
-            activity?.assignmentConfig?.askRepetitions && goalAssignmentForm.repetitions
+            activity?.assignmentConfig?.askRepetitions &&
+            goalAssignmentForm.repetitions
               ? Number(goalAssignmentForm.repetitions)
               : null,
           dueDate: goalAssignmentForm.dueDate || null,
@@ -410,7 +449,9 @@ export function TherapyWorkspace({
         body: JSON.stringify({ status }),
       });
       setRefresh((value) => value + 1);
-      notifyToast(`Objectif marqué « ${goalStatuses[status]?.label ?? status} ».`);
+      notifyToast(
+        `Objectif marqué « ${goalStatuses[status]?.label ?? status} ».`,
+      );
     } catch (requestError) {
       setError(requestError.message);
       notifyToast(requestError.message, "error");
@@ -423,13 +464,16 @@ export function TherapyWorkspace({
     if (!pendingDelete) return;
     setIsSaving(true);
     try {
-      const url = pendingDelete.type === "plan"
-        ? planBase
-        : `${planBase}/goals/${encodeURIComponent(pendingDelete.item.id)}`;
+      const url =
+        pendingDelete.type === "plan"
+          ? planBase
+          : `${planBase}/goals/${encodeURIComponent(pendingDelete.item.id)}`;
       await apiRequest(url, { method: "DELETE" });
       if (pendingDelete.type === "plan") {
         notifyToast("Le plan thérapeutique a été supprimé.");
-        router.push(`/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}?tab=plans`);
+        router.push(
+          `/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}?tab=plans`,
+        );
       } else {
         notifyToast("L’objectif a été supprimé.");
         setRefresh((value) => value + 1);
@@ -444,9 +488,17 @@ export function TherapyWorkspace({
   }
 
   if (loading && !plan) return <LoadingState />;
-  if (!plan) return <section className="space-y-4"><ErrorBanner message={error || "Plan thérapeutique introuvable."} /></section>;
+  if (!plan)
+    return (
+      <section className="space-y-4">
+        <ErrorBanner message={error || "Plan thérapeutique introuvable."} />
+      </section>
+    );
 
-  const status = planStatuses[plan.status] ?? { label: "Statut inconnu", variant: "secondary" };
+  const status = planStatuses[plan.status] ?? {
+    label: "Statut inconnu",
+    variant: "secondary",
+  };
   const patientName = `${plan.patient.firstName} ${plan.patient.lastName}`;
 
   return (
@@ -457,18 +509,28 @@ export function TherapyWorkspace({
             <ClipboardList className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 space-y-1">
-            <Tooltip content={`Patient concerné par ce plan thérapeutique : ${patientName}`}>
-              <span className="block truncate text-sm text-muted">{patientName}</span>
+            <Tooltip
+              content={`Patient concerné par ce plan thérapeutique : ${patientName}`}
+            >
+              <span className="block truncate text-sm text-muted">
+                {patientName}
+              </span>
             </Tooltip>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold sm:text-2xl">
-                <Tooltip content={`Intitulé du plan thérapeutique : ${plan.title}`}>
+                <Tooltip
+                  content={`Intitulé du plan thérapeutique : ${plan.title}`}
+                >
                   <span>{plan.title}</span>
                 </Tooltip>
               </h1>
               <Badge
                 variant={status.variant}
-                title={plan.changeReason ? `${status.description} Raison actuelle : ${plan.changeReason}` : status.description}
+                title={
+                  plan.changeReason
+                    ? `${status.description} Raison actuelle : ${plan.changeReason}`
+                    : status.description
+                }
               >
                 {status.label}
               </Badge>
@@ -476,7 +538,9 @@ export function TherapyWorkspace({
           </div>
         </div>
         <Button asChild variant="outline" className="w-full sm:w-auto">
-          <Link href={`/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}?tab=plans`}>
+          <Link
+            href={`/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}?tab=plans`}
+          >
             <ArrowLeft aria-hidden="true" />
             Retour au dossier
           </Link>
@@ -491,13 +555,34 @@ export function TherapyWorkspace({
           aria-label="Sections du plan thérapeutique"
         >
           {[
-            { id: "overview", label: "Synthèse", Icon: ClipboardList, detail: "Vue d’ensemble : dates, statut, motif et bilan orthophonique lié" },
-            { id: "goals", label: "Objectifs", Icon: Target, detail: "Objectifs cliniques mesurables associés au référentiel de prise en charge" },
-            { id: "revisions", label: "Historique", Icon: FileClock, detail: "Journal complet des modifications et évolutions de statut pour la traçabilité" },
+            {
+              id: "overview",
+              label: "Synthèse",
+              Icon: ClipboardList,
+              detail:
+                "Vue d’ensemble : dates, statut, motif et bilan orthophonique lié",
+            },
+            {
+              id: "goals",
+              label: "Objectifs",
+              Icon: Target,
+              detail:
+                "Objectifs cliniques mesurables associés au référentiel de prise en charge",
+            },
+            {
+              id: "revisions",
+              label: "Historique",
+              Icon: FileClock,
+              detail:
+                "Journal complet des modifications et évolutions de statut pour la traçabilité",
+            },
           ].map(({ id, label, Icon, detail }) => {
             const selected = activeTab === id;
             return (
-              <div key={id} className="shrink-0 snap-start lg:shrink [&>*]:w-full">
+              <div
+                key={id}
+                className="shrink-0 snap-start lg:shrink [&>*]:w-full"
+              >
                 <Tooltip content={detail}>
                   <button
                     type="button"
@@ -511,7 +596,10 @@ export function TherapyWorkspace({
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                     <span className="whitespace-nowrap">{label}</span>
-                    <Info className="ml-auto hidden size-3.5 opacity-60 lg:block" aria-hidden="true" />
+                    <Info
+                      className="ml-auto hidden size-3.5 opacity-60 lg:block"
+                      aria-hidden="true"
+                    />
                   </button>
                 </Tooltip>
               </div>
@@ -548,17 +636,30 @@ export function TherapyWorkspace({
                 )}
               </CardHeader>
               <CardContent className="space-y-5">
-                <InfoAlert>Définissez le cadre général de la prise en charge. Vous pouvez lier ce plan à un bilan ou le créer directement.</InfoAlert>
+                <InfoAlert>
+                  Définissez le cadre général de la prise en charge. Vous pouvez
+                  lier ce plan à un bilan ou le créer directement.
+                </InfoAlert>
                 <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-soft/50 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium">Statut actuel :</span>
-                      <Badge variant={status.variant} title={status.description}>{status.label}</Badge>
+                      <span className="text-sm font-medium">
+                        Statut actuel :
+                      </span>
+                      <Badge
+                        variant={status.variant}
+                        title={status.description}
+                      >
+                        {status.label}
+                      </Badge>
                     </div>
                     {plan.changeReason && (
                       <Tooltip content="Motif enregistré lors du dernier changement de statut pour ce plan">
                         <p className="inline-flex items-center gap-1.5 text-sm text-muted italic">
-                          <MessageSquareText className="size-3.5 shrink-0" aria-hidden="true" />
+                          <MessageSquareText
+                            className="size-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
                           <span>Raison : {plan.changeReason}</span>
                         </p>
                       </Tooltip>
@@ -566,12 +667,24 @@ export function TherapyWorkspace({
                   </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <DataPoint label="Date de début" value={formatDate(plan.startDate)} icon={CalendarDays} tooltip="Date prévue pour le démarrage effectif de la rééducation" />
-                  <DataPoint label="Date de fin" value={formatDate(plan.endDate)} icon={CalendarDays} tooltip="Date prévisionnelle de réévaluation ou de fin de prise en charge" />
+                  <DataPoint
+                    label="Date de début"
+                    value={formatDate(plan.startDate)}
+                    icon={CalendarDays}
+                    tooltip="Date prévue pour le démarrage effectif de la rééducation"
+                  />
+                  <DataPoint
+                    label="Date de fin"
+                    value={formatDate(plan.endDate)}
+                    icon={CalendarDays}
+                    tooltip="Date prévisionnelle de réévaluation ou de fin de prise en charge"
+                  />
                 </div>
                 <div className="rounded-xl border border-line p-4">
                   <p className="mb-2 text-sm font-medium">Résumé</p>
-                  <p className="whitespace-pre-wrap text-sm text-muted">{plan.summary || "Aucun résumé renseigné."}</p>
+                  <p className="whitespace-pre-wrap text-sm text-muted">
+                    {plan.summary || "Aucun résumé renseigné."}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-line p-4">
                   <p className="mb-2 text-sm font-medium">Bilan associé</p>
@@ -579,20 +692,36 @@ export function TherapyWorkspace({
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <Tooltip content="Bilan orthophonique sur lequel s’appuie ce plan thérapeutique">
                         <span className="min-w-0 truncate text-sm text-muted">
-                          {formatDate(plan.assessment.startedAt)} — {plan.assessment.title || "Bilan sans titre"} ({assessmentStatusLabels[plan.assessment.status] ?? "Statut inconnu"})
+                          {formatDate(plan.assessment.startedAt)} —{" "}
+                          {plan.assessment.title || "Bilan sans titre"} (
+                          {assessmentStatusLabels[plan.assessment.status] ??
+                            "Statut inconnu"}
+                          )
                         </span>
                       </Tooltip>
                       <Button asChild variant="outline" size="sm">
-                        <Link href={`/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}/assessments/${encodeURIComponent(plan.assessment.id)}`}>
+                        <Link
+                          href={`/${encodeURIComponent(clinicSlug)}/patients/${encodeURIComponent(patientId)}/assessments/${encodeURIComponent(plan.assessment.id)}`}
+                        >
                           Ouvrir le bilan
                         </Link>
                       </Button>
                     </div>
-                  ) : <p className="text-sm text-muted">Aucun bilan associé à ce plan.</p>}
+                  ) : (
+                    <p className="text-sm text-muted">
+                      Aucun bilan associé à ce plan.
+                    </p>
+                  )}
                 </div>
                 {permissions.canDeletePlan && (
                   <div className="flex justify-end border-t border-line pt-4">
-                    <Button type="button" variant="destructive" onClick={() => setPendingDelete({ type: "plan", item: plan })}>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      onClick={() =>
+                        setPendingDelete({ type: "plan", item: plan })
+                      }
+                    >
                       <Trash2 aria-hidden="true" />
                       Supprimer le plan
                     </Button>
@@ -614,7 +743,10 @@ export function TherapyWorkspace({
                 )}
               </CardHeader>
               <CardContent className="space-y-4">
-                <InfoAlert>Les objectifs sont les étapes mesurables de la rééducation. Vous pouvez les lier au référentiel clinique.</InfoAlert>
+                <InfoAlert>
+                  Les objectifs sont les étapes mesurables de la rééducation.
+                  Vous pouvez les lier au référentiel clinique.
+                </InfoAlert>
                 {plan.goals.length ? (
                   <div className="space-y-3">
                     {plan.goals.map((goal) => {
@@ -624,18 +756,34 @@ export function TherapyWorkspace({
                         description: "Statut de l’objectif inconnu.",
                       };
                       return (
-                        <article key={goal.id} className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                        <article
+                          key={goal.id}
+                          className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                        >
                           <div className="min-w-0 space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="font-semibold">{goal.title}</h3>
-                              <Badge variant={goalStatus.variant} title={goalStatus.description}>
+                              <Badge
+                                variant={goalStatus.variant}
+                                title={goalStatus.description}
+                              >
                                 {goalStatus.label}
                               </Badge>
                             </div>
-                            {goal.description && <p className="whitespace-pre-wrap text-sm text-muted">{goal.description}</p>}
+                            {goal.description && (
+                              <p className="whitespace-pre-wrap text-sm text-muted">
+                                {goal.description}
+                              </p>
+                            )}
                             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                               <Tooltip content="Date cible visée pour atteindre ou réévaluer cet objectif thérapeutique">
-                                <span className="inline-flex items-center gap-1"><CalendarDays className="size-4" aria-hidden="true" />{formatDate(goal.targetDate)}</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <CalendarDays
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                  {formatDate(goal.targetDate)}
+                                </span>
                               </Tooltip>
                               {goal.skill && (
                                 <Tooltip content="Compétence du référentiel clinique travaillée à travers cet objectif">
@@ -644,7 +792,9 @@ export function TherapyWorkspace({
                               )}
                               {goal.difficulty && (
                                 <Tooltip content="Difficulté clinique identifiée lors du bilan et ciblée par cet objectif">
-                                  <span>Difficulté : {goal.difficulty.label}</span>
+                                  <span>
+                                    Difficulté : {goal.difficulty.label}
+                                  </span>
                                 </Tooltip>
                               )}
                             </div>
@@ -653,22 +803,52 @@ export function TherapyWorkspace({
                             <div className="sm:col-span-2 rounded-lg bg-surface-soft p-3">
                               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="space-y-1">
-                                  <p className="text-sm font-medium">Activités assignées</p>
-                                  {goalAssignments.filter((assignment) => assignment.therapyGoalId === goal.id).length ? (
+                                  <p className="text-sm font-medium">
+                                    Activités assignées
+                                  </p>
+                                  {goalAssignments.filter(
+                                    (assignment) =>
+                                      assignment.therapyGoalId === goal.id,
+                                  ).length ? (
                                     <div className="flex flex-wrap gap-2">
-                                      {goalAssignments.filter((assignment) => assignment.therapyGoalId === goal.id).map((assignment) => (
-                                        <Badge key={assignment.id} variant="outline">{findActivity(assignment.activityKey)?.title_fr ?? assignment.activityKey}</Badge>
-                                      ))}
+                                      {goalAssignments
+                                        .filter(
+                                          (assignment) =>
+                                            assignment.therapyGoalId ===
+                                            goal.id,
+                                        )
+                                        .map((assignment) => (
+                                          <Badge
+                                            key={assignment.id}
+                                            variant="outline"
+                                          >
+                                            {findActivity(
+                                              assignment.activityKey,
+                                            )?.title_fr ??
+                                              assignment.activityKey}
+                                          </Badge>
+                                        ))}
                                     </div>
                                   ) : (
-                                    <p className="text-sm text-muted">Aucune activité liée à cet objectif.</p>
+                                    <p className="text-sm text-muted">
+                                      Aucune activité liée à cet objectif.
+                                    </p>
                                   )}
                                 </div>
                                 {permissions.canAssignActivities && (
-                                  <Button type="button" size="sm" onClick={() => {
-                                    setGoalAssignmentModal(goal);
-                                    setGoalAssignmentForm({ activityKey: "", repetitions: "", dueDate: "", specificNotes: "" });
-                                  }}>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => {
+                                      setGoalAssignmentModal(goal);
+                                      setGoalAssignmentForm({
+                                        activityKey: "",
+                                        repetitions: "",
+                                        dueDate: "",
+                                        specificNotes: "",
+                                      });
+                                    }}
+                                  >
                                     <Plus aria-hidden="true" />
                                     Assigner une activité
                                   </Button>
@@ -692,12 +872,27 @@ export function TherapyWorkspace({
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                title={goal.status === "NOT_STARTED" ? "Passer cet objectif en statut « En cours »" : "Valider cet objectif comme « Atteint »"}
-                                disabled={isSaving || goal.status === "ACHIEVED" || goal.status === "ABANDONED"}
+                                title={
+                                  goal.status === "NOT_STARTED"
+                                    ? "Passer cet objectif en statut « En cours »"
+                                    : "Valider cet objectif comme « Atteint »"
+                                }
+                                disabled={
+                                  isSaving ||
+                                  goal.status === "ACHIEVED" ||
+                                  goal.status === "ABANDONED"
+                                }
                                 onClick={() => changeGoalStatus(goal)}
                               >
-                                {isSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                                {goal.status === "NOT_STARTED" ? "Démarrer" : "Marquer atteint"}
+                                {isSaving && (
+                                  <LoaderCircle
+                                    className="animate-spin"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                {goal.status === "NOT_STARTED"
+                                  ? "Démarrer"
+                                  : "Marquer atteint"}
                               </Button>
                               <Button
                                 type="button"
@@ -705,7 +900,9 @@ export function TherapyWorkspace({
                                 size="icon"
                                 aria-label="Supprimer l’objectif"
                                 title="Supprimer définitivement cet objectif du plan (une trace sera conservée dans l’historique)"
-                                onClick={() => setPendingDelete({ type: "goal", item: goal })}
+                                onClick={() =>
+                                  setPendingDelete({ type: "goal", item: goal })
+                                }
                               >
                                 <Trash2 aria-hidden="true" />
                               </Button>
@@ -716,7 +913,11 @@ export function TherapyWorkspace({
                     })}
                   </div>
                 ) : (
-                  <EmptyState Icon={Target} title="Aucun objectif défini" subtitle="Ajoutez des objectifs pour guider la thérapie." />
+                  <EmptyState
+                    Icon={Target}
+                    title="Aucun objectif défini"
+                    subtitle="Ajoutez des objectifs pour guider la thérapie."
+                  />
                 )}
               </CardContent>
             </Card>
@@ -724,16 +925,27 @@ export function TherapyWorkspace({
 
           {activeTab === "revisions" && (
             <Card>
-              <CardHeader><CardTitle>Historique des modifications</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>Historique des modifications</CardTitle>
+              </CardHeader>
               <CardContent className="space-y-4">
-                <InfoAlert>L’historique conserve les modifications apportées au plan pour assurer la traçabilité.</InfoAlert>
+                <InfoAlert>
+                  L’historique conserve les modifications apportées au plan pour
+                  assurer la traçabilité.
+                </InfoAlert>
                 {plan.revisions.length ? (
                   <div className="space-y-3">
                     {plan.revisions.map((revision) => {
-                      const summaryText = formatRevisionSummary(revision.changeSummary);
-                      const authorName = revision.createdBy?.name ?? "Utilisateur inconnu";
+                      const summaryText = formatRevisionSummary(
+                        revision.changeSummary,
+                      );
+                      const authorName =
+                        revision.createdBy?.name ?? "Utilisateur inconnu";
                       return (
-                        <article key={revision.id} className="rounded-xl border border-line p-4">
+                        <article
+                          key={revision.id}
+                          className="rounded-xl border border-line p-4"
+                        >
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0 space-y-1.5">
                               <p className="font-semibold text-fg">
@@ -745,15 +957,25 @@ export function TherapyWorkspace({
                                 )}
                               </p>
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
-                                <Tooltip content={`Modification enregistrée le ${formatDateTime(revision.createdAt)}`}>
+                                <Tooltip
+                                  content={`Modification enregistrée le ${formatDateTime(revision.createdAt)}`}
+                                >
                                   <span className="inline-flex items-center gap-1.5">
-                                    <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+                                    <CalendarDays
+                                      className="size-3.5 shrink-0"
+                                      aria-hidden="true"
+                                    />
                                     {formatDateTime(revision.createdAt)}
                                   </span>
                                 </Tooltip>
-                                <Tooltip content={`Modification effectuée par ${authorName}`}>
+                                <Tooltip
+                                  content={`Modification effectuée par ${authorName}`}
+                                >
                                   <span className="inline-flex items-center gap-1.5">
-                                    <User className="size-3.5 shrink-0" aria-hidden="true" />
+                                    <User
+                                      className="size-3.5 shrink-0"
+                                      aria-hidden="true"
+                                    />
                                     {authorName}
                                   </span>
                                 </Tooltip>
@@ -763,11 +985,23 @@ export function TherapyWorkspace({
                               type="button"
                               variant="outline"
                               size="sm"
-                              title={expandedRevision === revision.id ? "Masquer l’état enregistré avant cette modification" : "Afficher l’état du plan tel qu’il était juste avant cette modification"}
-                              onClick={() => setExpandedRevision(expandedRevision === revision.id ? null : revision.id)}
+                              title={
+                                expandedRevision === revision.id
+                                  ? "Masquer l’état enregistré avant cette modification"
+                                  : "Afficher l’état du plan tel qu’il était juste avant cette modification"
+                              }
+                              onClick={() =>
+                                setExpandedRevision(
+                                  expandedRevision === revision.id
+                                    ? null
+                                    : revision.id,
+                                )
+                              }
                             >
                               <Eye aria-hidden="true" />
-                              {expandedRevision === revision.id ? "Masquer le détail" : "Voir le détail"}
+                              {expandedRevision === revision.id
+                                ? "Masquer le détail"
+                                : "Voir le détail"}
                             </Button>
                           </div>
                           {expandedRevision === revision.id && (
@@ -778,7 +1012,11 @@ export function TherapyWorkspace({
                     })}
                   </div>
                 ) : (
-                  <EmptyState Icon={FileClock} title="Aucune modification enregistrée" subtitle="Les changements apportés au plan apparaîtront ici." />
+                  <EmptyState
+                    Icon={FileClock}
+                    title="Aucune modification enregistrée"
+                    subtitle="Les changements apportés au plan apparaîtront ici."
+                  />
                 )}
               </CardContent>
             </Card>
@@ -787,44 +1025,146 @@ export function TherapyWorkspace({
       </div>
 
       {planModal && (
-        <Modal title="Modifier le plan thérapeutique" onClose={() => !isSaving && setPlanModal(false)}>
+        <Modal
+          title="Modifier le plan thérapeutique"
+          onClose={() => !isSaving && setPlanModal(false)}
+        >
           <form onSubmit={savePlan} className="space-y-4">
-            <ModalIntro Icon={ClipboardList} text="Modifiez le cadre et les informations générales de ce plan." />
-            <FormField id="therapy-plan-title" label="Titre" Icon={FileText} required error={getFieldError(fieldErrors, "title")}>
-              <Input id="therapy-plan-title" placeholder="Ex. Plan de rééducation du langage oral" value={planForm.title} required maxLength={191} onChange={(event) => setPlanForm({ ...planForm, title: event.target.value })} />
+            <ModalIntro
+              Icon={ClipboardList}
+              text="Modifiez le cadre et les informations générales de ce plan."
+            />
+            <FormField
+              id="therapy-plan-title"
+              label="Titre"
+              Icon={FileText}
+              required
+              error={getFieldError(fieldErrors, "title")}
+            >
+              <Input
+                id="therapy-plan-title"
+                placeholder="Ex. Plan de rééducation du langage oral"
+                value={planForm.title}
+                required
+                maxLength={191}
+                onChange={(event) =>
+                  setPlanForm({ ...planForm, title: event.target.value })
+                }
+              />
             </FormField>
-            <FormField id="therapy-plan-status" label="Statut" Icon={BadgeCheck}>
-              <select id="therapy-plan-status" className={selectClass} value={planForm.status} onChange={(event) => setPlanForm({ ...planForm, status: event.target.value })}>
-                {Object.entries(planStatuses).map(([value, option]) => <option key={value} value={value}>{option.label}</option>)}
+            <FormField
+              id="therapy-plan-status"
+              label="Statut"
+              Icon={BadgeCheck}
+            >
+              <select
+                id="therapy-plan-status"
+                className={selectClass}
+                value={planForm.status}
+                onChange={(event) =>
+                  setPlanForm({ ...planForm, status: event.target.value })
+                }
+              >
+                {Object.entries(planStatuses).map(([value, option]) => (
+                  <option key={value} value={value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </FormField>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="therapy-plan-start" label="Date de début" Icon={CalendarDays} error={getFieldError(fieldErrors, "startDate")}>
-                <Input id="therapy-plan-start" type="date" value={planForm.startDate} onChange={(event) => setPlanForm({ ...planForm, startDate: event.target.value })} />
+              <FormField
+                id="therapy-plan-start"
+                label="Date de début"
+                Icon={CalendarDays}
+                error={getFieldError(fieldErrors, "startDate")}
+              >
+                <Input
+                  id="therapy-plan-start"
+                  type="date"
+                  value={planForm.startDate}
+                  onChange={(event) =>
+                    setPlanForm({ ...planForm, startDate: event.target.value })
+                  }
+                />
               </FormField>
-              <FormField id="therapy-plan-end" label="Date de fin" Icon={CalendarDays} error={getFieldError(fieldErrors, "endDate")}>
-                <Input id="therapy-plan-end" type="date" value={planForm.endDate} onChange={(event) => setPlanForm({ ...planForm, endDate: event.target.value })} />
+              <FormField
+                id="therapy-plan-end"
+                label="Date de fin"
+                Icon={CalendarDays}
+                error={getFieldError(fieldErrors, "endDate")}
+              >
+                <Input
+                  id="therapy-plan-end"
+                  type="date"
+                  value={planForm.endDate}
+                  onChange={(event) =>
+                    setPlanForm({ ...planForm, endDate: event.target.value })
+                  }
+                />
               </FormField>
             </div>
             {permissions.canViewAssessments && (
-              <FormField id="therapy-plan-assessment" label="Bilan associé" Icon={ClipboardCheck}>
-                <select id="therapy-plan-assessment" className={selectClass} value={planForm.assessmentId} onChange={(event) => setPlanForm({ ...planForm, assessmentId: event.target.value })}>
+              <FormField
+                id="therapy-plan-assessment"
+                label="Bilan associé"
+                Icon={ClipboardCheck}
+              >
+                <select
+                  id="therapy-plan-assessment"
+                  className={selectClass}
+                  value={planForm.assessmentId}
+                  onChange={(event) =>
+                    setPlanForm({
+                      ...planForm,
+                      assessmentId: event.target.value,
+                    })
+                  }
+                >
                   <option value="">Aucun bilan</option>
                   {assessments.map((assessment) => (
                     <option key={assessment.id} value={assessment.id}>
-                      {formatDate(assessment.startedAt)} — {assessment.title || "Bilan sans titre"} ({assessmentStatusLabels[assessment.status] ?? "Statut inconnu"})
+                      {formatDate(assessment.startedAt)} —{" "}
+                      {assessment.title || "Bilan sans titre"} (
+                      {assessmentStatusLabels[assessment.status] ??
+                        "Statut inconnu"}
+                      )
                     </option>
                   ))}
                 </select>
               </FormField>
             )}
-            <FormField id="therapy-plan-summary" label="Résumé" Icon={AlignLeft} error={getFieldError(fieldErrors, "summary")}>
-              <textarea id="therapy-plan-summary" className={textareaClass} rows={4} maxLength={10000} placeholder="Décrivez les axes de prise en charge et les étapes prévues…" value={planForm.summary} onChange={(event) => setPlanForm({ ...planForm, summary: event.target.value })} />
+            <FormField
+              id="therapy-plan-summary"
+              label="Résumé"
+              Icon={AlignLeft}
+              error={getFieldError(fieldErrors, "summary")}
+            >
+              <textarea
+                id="therapy-plan-summary"
+                className={textareaClass}
+                rows={4}
+                maxLength={10000}
+                placeholder="Décrivez les axes de prise en charge et les étapes prévues…"
+                value={planForm.summary}
+                onChange={(event) =>
+                  setPlanForm({ ...planForm, summary: event.target.value })
+                }
+              />
             </FormField>
             <div className="flex justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="outline" disabled={isSaving} onClick={() => setPlanModal(false)}>Annuler</Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setPlanModal(false)}
+              >
+                Annuler
+              </Button>
               <Button type="submit" disabled={isSaving}>
-                {isSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                {isSaving && (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                )}
                 {isSaving ? "Enregistrement..." : "Enregistrer"}
               </Button>
             </div>
@@ -833,19 +1173,44 @@ export function TherapyWorkspace({
       )}
 
       {statusModal && (
-        <Modal title="Changer le statut du plan" onClose={() => !isSaving && setStatusModal(false)}>
+        <Modal
+          title="Changer le statut du plan"
+          onClose={() => !isSaving && setStatusModal(false)}
+        >
           <form onSubmit={saveStatus} className="space-y-4">
-            <ModalIntro Icon={RefreshCw} text="Sélectionnez le nouveau statut du plan. Une raison est requise pour « En pause » ou « Annulé »." />
-            <FormField id="status-modal-status" label="Statut" Icon={BadgeCheck} required>
-              <select id="status-modal-status" className={selectClass} value={statusForm.status} onChange={(event) => setStatusForm({ ...statusForm, status: event.target.value })}>
-                {Object.entries(planStatuses).map(([value, option]) => <option key={value} value={value}>{option.label}</option>)}
+            <ModalIntro
+              Icon={RefreshCw}
+              text="Sélectionnez le nouveau statut du plan. Une raison est requise pour « En pause » ou « Annulé »."
+            />
+            <FormField
+              id="status-modal-status"
+              label="Statut"
+              Icon={BadgeCheck}
+              required
+            >
+              <select
+                id="status-modal-status"
+                className={selectClass}
+                value={statusForm.status}
+                onChange={(event) =>
+                  setStatusForm({ ...statusForm, status: event.target.value })
+                }
+              >
+                {Object.entries(planStatuses).map(([value, option]) => (
+                  <option key={value} value={value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </FormField>
             <FormField
               id="status-modal-reason"
               label="Raison du changement"
               Icon={MessageSquareText}
-              required={statusForm.status === "PAUSED" || statusForm.status === "CANCELLED"}
+              required={
+                statusForm.status === "PAUSED" ||
+                statusForm.status === "CANCELLED"
+              }
               error={getFieldError(fieldErrors, "changeReason")}
             >
               <textarea
@@ -855,14 +1220,31 @@ export function TherapyWorkspace({
                 maxLength={10000}
                 placeholder="Ex. Vacances d'été, patient indisponible…"
                 value={statusForm.changeReason}
-                required={statusForm.status === "PAUSED" || statusForm.status === "CANCELLED"}
-                onChange={(event) => setStatusForm({ ...statusForm, changeReason: event.target.value })}
+                required={
+                  statusForm.status === "PAUSED" ||
+                  statusForm.status === "CANCELLED"
+                }
+                onChange={(event) =>
+                  setStatusForm({
+                    ...statusForm,
+                    changeReason: event.target.value,
+                  })
+                }
               />
             </FormField>
             <div className="flex justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="outline" disabled={isSaving} onClick={() => setStatusModal(false)}>Annuler</Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setStatusModal(false)}
+              >
+                Annuler
+              </Button>
               <Button type="submit" disabled={isSaving}>
-                {isSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                {isSaving && (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                )}
                 {isSaving ? "Mise à jour…" : "Mettre à jour le statut"}
               </Button>
             </div>
@@ -876,7 +1258,10 @@ export function TherapyWorkspace({
           onClose={() => !isSaving && setGoalAssignmentModal(null)}
         >
           <form onSubmit={saveGoalActivity} className="space-y-4">
-            <ModalIntro Icon={Target} text={`Activité liée à l’objectif « ${goalAssignmentModal.title} ».`} />
+            <ModalIntro
+              Icon={Target}
+              text={`Activité liée à l’objectif « ${goalAssignmentModal.title} ».`}
+            />
             <FormField id="goal-assignment-activity" label="Activité" required>
               <SearchableSelect
                 id="goal-assignment-activity"
@@ -887,26 +1272,88 @@ export function TherapyWorkspace({
                   group: `${activity.domainLabel} — ${activity.skillLabel}`,
                 }))}
                 value={goalAssignmentForm.activityKey}
-                onChange={(activityKey) => setGoalAssignmentForm((current) => ({ ...current, activityKey }))}
+                onChange={(activityKey) =>
+                  setGoalAssignmentForm((current) => ({
+                    ...current,
+                    activityKey,
+                  }))
+                }
                 placeholder="Rechercher une activité…"
                 emptyOptionLabel="Sélectionner une activité"
               />
             </FormField>
-            {findActivity(goalAssignmentForm.activityKey)?.assignmentConfig?.askRepetitions && (
-              <FormField id="goal-assignment-repetitions" label="Répétitions" Icon={RefreshCw}>
-                <Input id="goal-assignment-repetitions" type="number" min="1" value={goalAssignmentForm.repetitions} onChange={(event) => setGoalAssignmentForm((current) => ({ ...current, repetitions: event.target.value }))} />
+            {findActivity(goalAssignmentForm.activityKey)?.assignmentConfig
+              ?.askRepetitions && (
+              <FormField
+                id="goal-assignment-repetitions"
+                label="Répétitions"
+                Icon={RefreshCw}
+              >
+                <Input
+                  id="goal-assignment-repetitions"
+                  type="number"
+                  min="1"
+                  value={goalAssignmentForm.repetitions}
+                  onChange={(event) =>
+                    setGoalAssignmentForm((current) => ({
+                      ...current,
+                      repetitions: event.target.value,
+                    }))
+                  }
+                />
               </FormField>
             )}
-            <FormField id="goal-assignment-due-date" label="Date d’échéance" Icon={CalendarDays}>
-              <Input id="goal-assignment-due-date" type="date" value={goalAssignmentForm.dueDate} onChange={(event) => setGoalAssignmentForm((current) => ({ ...current, dueDate: event.target.value }))} />
+            <FormField
+              id="goal-assignment-due-date"
+              label="Date d’échéance"
+              Icon={CalendarDays}
+            >
+              <Input
+                id="goal-assignment-due-date"
+                type="date"
+                value={goalAssignmentForm.dueDate}
+                onChange={(event) =>
+                  setGoalAssignmentForm((current) => ({
+                    ...current,
+                    dueDate: event.target.value,
+                  }))
+                }
+              />
             </FormField>
-            <FormField id="goal-assignment-notes" label="Notes spécifiques" Icon={AlignLeft}>
-              <textarea id="goal-assignment-notes" className={textareaClass} rows={4} value={goalAssignmentForm.specificNotes} onChange={(event) => setGoalAssignmentForm((current) => ({ ...current, specificNotes: event.target.value }))} />
+            <FormField
+              id="goal-assignment-notes"
+              label="Notes spécifiques"
+              Icon={AlignLeft}
+            >
+              <textarea
+                id="goal-assignment-notes"
+                className={textareaClass}
+                rows={4}
+                value={goalAssignmentForm.specificNotes}
+                onChange={(event) =>
+                  setGoalAssignmentForm((current) => ({
+                    ...current,
+                    specificNotes: event.target.value,
+                  }))
+                }
+              />
             </FormField>
             <div className="flex justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="outline" disabled={isSaving} onClick={() => setGoalAssignmentModal(null)}>Annuler</Button>
-              <Button type="submit" disabled={isSaving || !goalAssignmentForm.activityKey}>
-                {isSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setGoalAssignmentModal(null)}
+              >
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSaving || !goalAssignmentForm.activityKey}
+              >
+                {isSaving && (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                )}
                 Assigner
               </Button>
             </div>
@@ -915,53 +1362,141 @@ export function TherapyWorkspace({
       )}
 
       {goalModal !== null && (
-        <Modal title={typeof goalModal === "object" ? "Modifier un objectif" : "Ajouter un objectif"} onClose={() => !isSaving && setGoalModal(null)}>
+        <Modal
+          title={
+            typeof goalModal === "object"
+              ? "Modifier un objectif"
+              : "Ajouter un objectif"
+          }
+          onClose={() => !isSaving && setGoalModal(null)}
+        >
           <form onSubmit={saveGoal} className="space-y-4">
-            <ModalIntro Icon={Target} text="Définissez un objectif concret et mesurable pour la thérapie." />
-            <FormField id="therapy-goal-title" label="Titre" Icon={Target} required error={getFieldError(fieldErrors, "title")}>
-              <Input id="therapy-goal-title" placeholder="Ex. Produire le son /R/ dans des phrases" value={goalForm.title} required maxLength={191} onChange={(event) => setGoalForm({ ...goalForm, title: event.target.value })} />
+            <ModalIntro
+              Icon={Target}
+              text="Définissez un objectif concret et mesurable pour la thérapie."
+            />
+            <FormField
+              id="therapy-goal-title"
+              label="Titre"
+              Icon={Target}
+              required
+              error={getFieldError(fieldErrors, "title")}
+            >
+              <Input
+                id="therapy-goal-title"
+                placeholder="Ex. Produire le son /R/ dans des phrases"
+                value={goalForm.title}
+                required
+                maxLength={191}
+                onChange={(event) =>
+                  setGoalForm({ ...goalForm, title: event.target.value })
+                }
+              />
             </FormField>
-            <FormField id="therapy-goal-description" label="Description" Icon={AlignLeft} error={getFieldError(fieldErrors, "description")}>
-              <textarea id="therapy-goal-description" className={textareaClass} rows={3} maxLength={10000} placeholder="Précisez le critère de réussite ou les conditions de réalisation…" value={goalForm.description} onChange={(event) => setGoalForm({ ...goalForm, description: event.target.value })} />
+            <FormField
+              id="therapy-goal-description"
+              label="Description"
+              Icon={AlignLeft}
+              error={getFieldError(fieldErrors, "description")}
+            >
+              <textarea
+                id="therapy-goal-description"
+                className={textareaClass}
+                rows={3}
+                maxLength={10000}
+                placeholder="Précisez le critère de réussite ou les conditions de réalisation…"
+                value={goalForm.description}
+                onChange={(event) =>
+                  setGoalForm({ ...goalForm, description: event.target.value })
+                }
+              />
             </FormField>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="therapy-goal-status" label="Statut" Icon={CheckCircle2}>
-                <select id="therapy-goal-status" className={selectClass} value={goalForm.status} onChange={(event) => setGoalForm({ ...goalForm, status: event.target.value })}>
-                  {Object.entries(goalStatuses).map(([value, option]) => <option key={value} value={value}>{option.label}</option>)}
+              <FormField
+                id="therapy-goal-status"
+                label="Statut"
+                Icon={CheckCircle2}
+              >
+                <select
+                  id="therapy-goal-status"
+                  className={selectClass}
+                  value={goalForm.status}
+                  onChange={(event) =>
+                    setGoalForm({ ...goalForm, status: event.target.value })
+                  }
+                >
+                  {Object.entries(goalStatuses).map(([value, option]) => (
+                    <option key={value} value={value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </FormField>
-              <FormField id="therapy-goal-date" label="Date cible" Icon={CalendarDays} error={getFieldError(fieldErrors, "targetDate")}>
-                <Input id="therapy-goal-date" type="date" value={goalForm.targetDate} onChange={(event) => setGoalForm({ ...goalForm, targetDate: event.target.value })} />
+              <FormField
+                id="therapy-goal-date"
+                label="Date cible"
+                Icon={CalendarDays}
+                error={getFieldError(fieldErrors, "targetDate")}
+              >
+                <Input
+                  id="therapy-goal-date"
+                  type="date"
+                  value={goalForm.targetDate}
+                  onChange={(event) =>
+                    setGoalForm({ ...goalForm, targetDate: event.target.value })
+                  }
+                />
               </FormField>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="therapy-goal-skill" label="Compétence clinique" Icon={Target}>
+              <FormField
+                id="therapy-goal-skill"
+                label="Compétence clinique"
+                Icon={Target}
+              >
                 <SearchableSelect
                   id="therapy-goal-skill"
                   label="Compétence clinique"
                   options={skillOptions}
                   value={goalForm.skillId}
-                  onChange={(value) => setGoalForm({ ...goalForm, skillId: value })}
+                  onChange={(value) =>
+                    setGoalForm({ ...goalForm, skillId: value })
+                  }
                   placeholder="Rechercher une compétence…"
                   emptyOptionLabel="Aucune compétence"
                 />
               </FormField>
-              <FormField id="therapy-goal-difficulty" label="Difficulté clinique" Icon={Tags}>
+              <FormField
+                id="therapy-goal-difficulty"
+                label="Difficulté clinique"
+                Icon={Tags}
+              >
                 <SearchableSelect
                   id="therapy-goal-difficulty"
                   label="Difficulté clinique"
                   options={difficultyOptions}
                   value={goalForm.difficultyId}
-                  onChange={(value) => setGoalForm({ ...goalForm, difficultyId: value })}
+                  onChange={(value) =>
+                    setGoalForm({ ...goalForm, difficultyId: value })
+                  }
                   placeholder="Rechercher une difficulté…"
                   emptyOptionLabel="Aucune difficulté"
                 />
               </FormField>
             </div>
             <div className="flex justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="outline" disabled={isSaving} onClick={() => setGoalModal(null)}>Annuler</Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={() => setGoalModal(null)}
+              >
+                Annuler
+              </Button>
               <Button type="submit" disabled={isSaving}>
-                {isSaving && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                {isSaving && (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                )}
                 {isSaving ? "Enregistrement..." : "Enregistrer"}
               </Button>
             </div>
@@ -971,11 +1506,21 @@ export function TherapyWorkspace({
 
       {pendingDelete && (
         <ConfirmDialog
-          title={pendingDelete.type === "plan" ? "Supprimer le plan thérapeutique" : "Supprimer l’objectif"}
-          description={pendingDelete.type === "plan"
-            ? "Le plan sera retiré du dossier patient. Son historique restera conservé."
-            : `L’objectif « ${pendingDelete.item.title} » sera supprimé définitivement.`}
-          confirmLabel={pendingDelete.type === "plan" ? "Supprimer le plan" : "Supprimer l’objectif"}
+          title={
+            pendingDelete.type === "plan"
+              ? "Supprimer le plan thérapeutique"
+              : "Supprimer l’objectif"
+          }
+          description={
+            pendingDelete.type === "plan"
+              ? "Le plan sera retiré du dossier patient. Son historique restera conservé."
+              : `L’objectif « ${pendingDelete.item.title} » sera supprimé définitivement.`
+          }
+          confirmLabel={
+            pendingDelete.type === "plan"
+              ? "Supprimer le plan"
+              : "Supprimer l’objectif"
+          }
           variant="destructive"
           onConfirm={confirmDelete}
           onCancel={() => setPendingDelete(null)}
@@ -986,12 +1531,14 @@ export function TherapyWorkspace({
   );
 }
 
-const selectClass = "h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 md:text-sm";
-const textareaClass = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50";
+const selectClass =
+  "h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 md:text-sm";
+const textareaClass =
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50";
 
 function InfoAlert({ children }) {
   return (
-    <div className="flex items-start gap-2 rounded-lg bg-info/10 px-3 py-3 text-sm text-info">
+    <div className="flex items-start gap-2 rounded-lg bg-info/15 px-3 py-3 text-sm text-info">
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <p>{children}</p>
     </div>
@@ -1011,10 +1558,14 @@ function ModalIntro({ Icon, text }) {
 
 function formatRevisionSummary(summary) {
   if (!summary) return "Modification enregistrée";
-  const legacyStatusMatch = summary.match(/^Statut modifié\s*:\s*([A-Z_]+)\s*→\s*([A-Z_]+)$/);
+  const legacyStatusMatch = summary.match(
+    /^Statut modifié\s*:\s*([A-Z_]+)\s*→\s*([A-Z_]+)$/,
+  );
   if (legacyStatusMatch) {
-    const fromLabel = planStatuses[legacyStatusMatch[1]]?.label ?? legacyStatusMatch[1];
-    const toLabel = planStatuses[legacyStatusMatch[2]]?.label ?? legacyStatusMatch[2];
+    const fromLabel =
+      planStatuses[legacyStatusMatch[1]]?.label ?? legacyStatusMatch[1];
+    const toLabel =
+      planStatuses[legacyStatusMatch[2]]?.label ?? legacyStatusMatch[2];
     return `Statut du plan modifié de « ${fromLabel} » à « ${toLabel} »`;
   }
   return summary;
@@ -1100,7 +1651,9 @@ function RevisionSnapshotDetail({ revision }) {
         )}
         {(snapshot.changeReason || revision.changeReason) && (
           <li className="sm:col-span-2">
-            <span className="font-semibold text-fg">Raison du changement : </span>
+            <span className="font-semibold text-fg">
+              Raison du changement :{" "}
+            </span>
             <span className="text-muted">
               {revision.changeReason || snapshot.changeReason}
             </span>
@@ -1110,9 +1663,13 @@ function RevisionSnapshotDetail({ revision }) {
           <li className="sm:col-span-2">
             <span className="font-semibold text-fg">Période : </span>
             <span className="text-muted">
-              {snapshot.startDate ? `Du ${formatDate(snapshot.startDate)}` : "Début non renseigné"}
+              {snapshot.startDate
+                ? `Du ${formatDate(snapshot.startDate)}`
+                : "Début non renseigné"}
               {" · "}
-              {snapshot.endDate ? `au ${formatDate(snapshot.endDate)}` : "fin non renseignée"}
+              {snapshot.endDate
+                ? `au ${formatDate(snapshot.endDate)}`
+                : "fin non renseignée"}
             </span>
           </li>
         )}
@@ -1120,22 +1677,31 @@ function RevisionSnapshotDetail({ revision }) {
           <li className="sm:col-span-2">
             <span className="font-semibold text-fg">Bilan associé : </span>
             <span className="text-muted">
-              {formatDate(snapshot.assessment.startedAt)} — {snapshot.assessment.title || "Bilan sans titre"} (
-              {assessmentStatusLabels[snapshot.assessment.status] ?? "Statut inconnu"})
+              {formatDate(snapshot.assessment.startedAt)} —{" "}
+              {snapshot.assessment.title || "Bilan sans titre"} (
+              {assessmentStatusLabels[snapshot.assessment.status] ??
+                "Statut inconnu"}
+              )
             </span>
           </li>
         )}
         {snapshot.summary && (
           <li className="sm:col-span-2">
             <span className="font-semibold text-fg">Résumé : </span>
-            <span className="whitespace-pre-wrap text-muted">{snapshot.summary}</span>
+            <span className="whitespace-pre-wrap text-muted">
+              {snapshot.summary}
+            </span>
           </li>
         )}
         {extraKeys.map((key) => (
           <li key={key}>
-            <span className="font-semibold text-fg">{snapshotFieldLabels[key] ?? key} : </span>
+            <span className="font-semibold text-fg">
+              {snapshotFieldLabels[key] ?? key} :{" "}
+            </span>
             <span className="text-muted">
-              {typeof snapshot[key] === "object" ? "Renseigné" : String(snapshot[key] ?? "Non renseigné")}
+              {typeof snapshot[key] === "object"
+                ? "Renseigné"
+                : String(snapshot[key] ?? "Non renseigné")}
             </span>
           </li>
         ))}
@@ -1153,7 +1719,8 @@ function RevisionSnapshotDetail({ revision }) {
                 variant: "secondary",
                 description: "Statut de l’objectif.",
               };
-              const isConcerned = targetGoalTitle && goal.title === targetGoalTitle;
+              const isConcerned =
+                targetGoalTitle && goal.title === targetGoalTitle;
               return (
                 <li
                   key={goal.id || index}
@@ -1165,11 +1732,17 @@ function RevisionSnapshotDetail({ revision }) {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-fg">{goal.title}</span>
-                    <Badge variant={goalStatus.variant} title={goalStatus.description}>
+                    <Badge
+                      variant={goalStatus.variant}
+                      title={goalStatus.description}
+                    >
                       {goalStatus.label}
                     </Badge>
                     {isConcerned && (
-                      <Badge variant="primary" title="Objectif visé par cette entrée d’historique">
+                      <Badge
+                        variant="primary"
+                        title="Objectif visé par cette entrée d’historique"
+                      >
                         Objectif concerné
                       </Badge>
                     )}
@@ -1177,16 +1750,20 @@ function RevisionSnapshotDetail({ revision }) {
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                     <span>
                       <strong className="text-fg">Date cible :</strong>{" "}
-                      {goal.targetDate ? formatDate(goal.targetDate) : "Non renseignée"}
+                      {goal.targetDate
+                        ? formatDate(goal.targetDate)
+                        : "Non renseignée"}
                     </span>
                     {goal.skill?.label && (
                       <span>
-                        <strong className="text-fg">Compétence :</strong> {goal.skill.label}
+                        <strong className="text-fg">Compétence :</strong>{" "}
+                        {goal.skill.label}
                       </span>
                     )}
                     {goal.difficulty?.label && (
                       <span>
-                        <strong className="text-fg">Difficulté :</strong> {goal.difficulty.label}
+                        <strong className="text-fg">Difficulté :</strong>{" "}
+                        {goal.difficulty.label}
                       </span>
                     )}
                   </div>
@@ -1195,7 +1772,9 @@ function RevisionSnapshotDetail({ revision }) {
             })}
           </ul>
         ) : (
-          <p className="text-muted">Aucun objectif n’était défini dans ce plan à ce moment.</p>
+          <p className="text-muted">
+            Aucun objectif n’était défini dans ce plan à ce moment.
+          </p>
         )}
       </div>
     </div>
@@ -1204,10 +1783,16 @@ function RevisionSnapshotDetail({ revision }) {
 
 function DataPoint({ label, value, icon: Icon, tooltip }) {
   return (
-    <Tooltip content={tooltip || `${label} : ${value || "Non renseignée"}`} className="w-full">
+    <Tooltip
+      content={tooltip || `${label} : ${value || "Non renseignée"}`}
+      className="w-full"
+    >
       <span className="flex items-center gap-3 rounded-xl border border-line p-4">
         <Icon className="size-5 text-muted" aria-hidden="true" />
-        <span><span className="block text-xs text-muted">{label}</span><span className="block font-medium">{value || "Non renseignée"}</span></span>
+        <span>
+          <span className="block text-xs text-muted">{label}</span>
+          <span className="block font-medium">{value || "Non renseignée"}</span>
+        </span>
       </span>
     </Tooltip>
   );

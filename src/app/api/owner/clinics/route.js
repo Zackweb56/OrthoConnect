@@ -19,13 +19,20 @@ const clinicSchema = z
   });
 
 export const GET = ownerRoute(async (request) => {
+  const searchParams = new URL(request.url).searchParams;
   const query = parseListQuery(
-    new URL(request.url).searchParams,
+    searchParams,
     ["name", "city", "phone", "createdAt", "isActive"],
     { sortBy: "createdAt", sortDirection: "desc" },
   );
+  const status = searchParams.get("status") ?? "all";
+  const planId = searchParams.get("planId") ?? "";
+  if (!["all", "active", "suspended"].includes(status)) {
+    throw new ApiError("Le filtre de statut est invalide.", 422);
+  }
   const where = {
     deletedAt: null,
+    ...(status !== "all" ? { isActive: status === "active" } : {}),
     ...(query.search
       ? {
           OR: [
@@ -36,6 +43,28 @@ export const GET = ownerRoute(async (request) => {
         }
       : {}),
   };
+  if (planId) {
+    const candidates = await prisma.clinic.findMany({
+      where,
+      select: { id: true },
+    });
+    const subscriptions = await prisma.subscription.findMany({
+      where: { clinicId: { in: candidates.map(({ id }) => id) } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { clinicId: true, planId: true },
+    });
+    const latestPlanByClinic = new Map();
+    for (const subscription of subscriptions) {
+      if (!latestPlanByClinic.has(subscription.clinicId)) {
+        latestPlanByClinic.set(subscription.clinicId, subscription.planId);
+      }
+    }
+    where.id = {
+      in: [...latestPlanByClinic]
+        .filter(([, currentPlanId]) => currentPlanId === planId)
+        .map(([clinicId]) => clinicId),
+    };
+  }
   const [rows, total] = await Promise.all([
     prisma.clinic.findMany({
       where,
@@ -54,10 +83,10 @@ export const GET = ownerRoute(async (request) => {
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: 1,
           select: {
+          plan: { select: { id: true, name: true } },
             status: true,
             endsAt: true,
             trialEndsAt: true,
-            plan: { select: { name: true } },
           },
         },
         users: {
@@ -69,6 +98,10 @@ export const GET = ownerRoute(async (request) => {
     }),
     prisma.clinic.count({ where }),
   ]);
+  const plans = await prisma.plan.findMany({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
   const normalizedRows = rows.map((clinic) => ({
     ...clinic,
     subscriptions: clinic.subscriptions.map((subscription) => ({
@@ -81,6 +114,7 @@ export const GET = ownerRoute(async (request) => {
     total,
     page: query.page,
     pageSize: query.pageSize,
+    plans,
   });
 });
 

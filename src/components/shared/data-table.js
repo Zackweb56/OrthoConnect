@@ -43,6 +43,7 @@ export function DataTable({
   showSearch = true,
   emptyMessage = "Aucun résultat.",
   isLoading = false,
+  comfortable = false,
 }) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const tableColumns = useMemo(
@@ -92,7 +93,11 @@ export function DataTable({
                     return (
                       <TableHead
                         key={header.id}
-                        className="whitespace-nowrap px-2 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm"
+                        className={
+                          comfortable
+                            ? "whitespace-nowrap px-4 py-3 text-sm sm:px-5"
+                            : "whitespace-nowrap px-2 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm"
+                        }
                       >
                         {column?.sortable ? (
                           <button
@@ -144,7 +149,11 @@ export function DataTable({
                     {row.getAllCells().map((cell) => (
                       <TableCell
                         key={cell.id}
-                        className="whitespace-nowrap px-2 py-2 text-xs sm:px-4 sm:py-4 sm:text-sm"
+                        className={
+                          comfortable
+                            ? "whitespace-nowrap px-4 py-2 text-sm sm:px-5"
+                            : "whitespace-nowrap px-2 py-2 text-xs sm:px-4 sm:py-4 sm:text-sm"
+                        }
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
@@ -185,7 +194,11 @@ export function DataTable({
               return (
                 <article
                   key={row.id}
-                  className="space-y-3 rounded-xl border border-line bg-surface p-3 text-xs"
+                  className={
+                    comfortable
+                      ? "space-y-4 rounded-xl border border-line bg-surface p-4 text-sm"
+                      : "space-y-3 rounded-xl border border-line bg-surface p-3 text-xs"
+                  }
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     {primaryCell && (
@@ -211,17 +224,35 @@ export function DataTable({
                     )}
                   </div>
                   {detailCells.length > 0 && (
-                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-3">
+                    <dl
+                      className={
+                        comfortable
+                          ? "grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4"
+                          : "grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-3"
+                      }
+                    >
                       {detailCells.map((cell) => {
                         const column = columns.find(
                           (item) => item.key === cell.column.id,
                         );
                         return (
                           <div key={cell.id} className="min-w-0">
-                            <dt className="text-[10px] font-medium uppercase tracking-wide text-muted">
+                            <dt
+                              className={
+                                comfortable
+                                  ? "text-xs font-medium uppercase tracking-wide text-muted"
+                                  : "text-[10px] font-medium uppercase tracking-wide text-muted"
+                              }
+                            >
                               {column?.label}
                             </dt>
-                            <dd className="mt-1 break-words text-xs font-medium">
+                            <dd
+                              className={
+                                comfortable
+                                  ? "mt-1 break-words text-sm font-medium"
+                                  : "mt-1 break-words text-xs font-medium"
+                              }
+                            >
                               {flexRender(
                                 cell.column.columnDef.cell,
                                 cell.getContext(),

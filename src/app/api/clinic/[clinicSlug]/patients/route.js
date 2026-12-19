@@ -17,7 +17,7 @@ export const GET = clinicRoute("patients.view", async (request, _context, { clin
     ...(query.status === "all" ? {} : { status: query.status }),
     ...patientSearchWhere(query.search),
   };
-  const [patients, total] = await Promise.all([
+  const [patients, total, statusCounts] = await Promise.all([
     prisma.patient.findMany({
       where,
       include: {
@@ -35,8 +35,28 @@ export const GET = clinicRoute("patients.view", async (request, _context, { clin
       take: query.pageSize,
     }),
     prisma.patient.count({ where }),
+    prisma.patient.groupBy({
+      by: ["status"],
+      where: { clinicId, deletedAt: null },
+      _count: { _all: true },
+    }),
   ]);
-  return Response.json({ patients, page: query.page, pageSize: query.pageSize, total });
+  const countsByStatus = new Map(
+    statusCounts.map(({ status, _count }) => [status, _count._all]),
+  );
+  const statistics = {
+    total: statusCounts.reduce((sum, { _count }) => sum + _count._all, 0),
+    active: countsByStatus.get("ACTIVE") ?? 0,
+    inactive: countsByStatus.get("INACTIVE") ?? 0,
+    archived: countsByStatus.get("ARCHIVED") ?? 0,
+  };
+  return Response.json({
+    patients,
+    page: query.page,
+    pageSize: query.pageSize,
+    total,
+    statistics,
+  });
 });
 
 export const POST = clinicRoute(

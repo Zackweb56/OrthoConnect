@@ -35,23 +35,23 @@ const tones = {
   positive: {
     ring: "ring-success/25",
     bar: "bg-success",
-    iconWrap: "bg-success/10 text-success ring-success/20",
+    iconWrap: "bg-success/15 text-success ring-success/20",
     title: "text-success",
-    subtle: "bg-success/5 text-success",
+    subtle: "bg-success/15 text-success",
   },
   warning: {
     ring: "ring-warning/25",
     bar: "bg-warning",
-    iconWrap: "bg-warning/10 text-warning ring-warning/20",
-    title: "text-warning",
-    subtle: "bg-warning/5 text-warning",
+    iconWrap: "bg-warning/15 text-warning ring-warning/20",
+    title: "text-fg",
+    subtle: "bg-warning/15 text-fg",
   },
   danger: {
     ring: "ring-danger/25",
     bar: "bg-danger",
-    iconWrap: "bg-danger/10 text-danger ring-danger/20",
+    iconWrap: "bg-danger/15 text-danger ring-danger/20",
     title: "text-danger",
-    subtle: "bg-danger/5 text-danger",
+    subtle: "bg-danger/15 text-danger",
   },
   neutral: {
     ring: "ring-line/40",
@@ -160,13 +160,13 @@ export default async function BillingSuspendedPage({ params, searchParams }) {
         : "";
 
   const supportMessage = encodeURIComponent(
-    `Bonjour, j’ai besoin d’aide pour réactiver l’accès de mon cabinet « ${context.clinic.name} ».`
+    `Bonjour, j’ai besoin d’aide pour réactiver l’accès de mon cabinet « ${context.clinic.name} ».`,
   );
   const emailSubject = encodeURIComponent(
-    `Réactivation de l’abonnement — ${context.clinic.name}`
+    `Réactivation de l’abonnement — ${context.clinic.name}`,
   );
   const emailBody = encodeURIComponent(
-    `Bonjour,\n\nJe souhaite obtenir de l’aide pour réactiver l’accès de mon cabinet « ${context.clinic.name} ».\n\nMerci.`
+    `Bonjour,\n\nJe souhaite obtenir de l’aide pour réactiver l’accès de mon cabinet « ${context.clinic.name} ».\n\nMerci.`,
   );
 
   return (
@@ -174,11 +174,7 @@ export default async function BillingSuspendedPage({ params, searchParams }) {
       {/* ============ HEADER ============ */}
       <header className="border-b border-line/40">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
-          <Link
-            href="/"
-            aria-label="Accueil OrthoConnect"
-            className="shrink-0"
-          >
+          <Link href="/" aria-label="Accueil OrthoConnect" className="shrink-0">
             <Image
               src="/assets/images/brand_logo.png"
               alt="OrthoConnect"
@@ -251,9 +247,7 @@ export default async function BillingSuspendedPage({ params, searchParams }) {
                 className="mt-6 w-full sm:w-auto"
                 title="Retourner au tableau de bord"
               >
-                <Link
-                  href={`/${encodeURIComponent(clinicSlug)}/dashboard`}
-                >
+                <Link href={`/${encodeURIComponent(clinicSlug)}/dashboard`}>
                   <ArrowLeft aria-hidden="true" />
                   Retour au tableau de bord
                 </Link>
@@ -263,7 +257,7 @@ export default async function BillingSuspendedPage({ params, searchParams }) {
                 <Button
                   asChild
                   size="lg"
-                  className="w-full bg-[#25D366] text-white hover:bg-[#20ba59] focus-visible:ring-[#25D366]/40"
+                  className="w-full bg-[#25D366] text-fg hover:bg-[#20ba59] focus-visible:ring-[#25D366]/40"
                   title="Contacter le support via WhatsApp"
                 >
                   <a
@@ -312,7 +306,7 @@ export default async function BillingSuspendedPage({ params, searchParams }) {
           Besoin d’aide ?{" "}
           <a
             href={`mailto:support@orthoconnect.app?subject=${emailSubject}`}
-            className="font-medium text-accent underline-offset-2 hover:underline"
+            className="font-medium text-fg underline-offset-2 hover:underline"
           >
             support@orthoconnect.app
           </a>

@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArchiveX, Check, LoaderCircle, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import {
+  ArchiveX,
+  Check,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -133,7 +142,9 @@ export function ClinicalSettings({ clinicSlug, clinicId, canManage }) {
         method: "PATCH",
         body: JSON.stringify({ isActive }),
       });
-      notifyToast(isActive ? "L’élément a été activé." : "L’élément a été désactivé.");
+      notifyToast(
+        isActive ? "L’élément a été activé." : "L’élément a été désactivé.",
+      );
       reload();
     } catch (requestError) {
       notifyToast(requestError.message, "error");
@@ -174,7 +185,8 @@ export function ClinicalSettings({ clinicSlug, clinicId, canManage }) {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allRows[kind].filter((item) => {
-      if (showInactive ? item.isActive !== false : item.isActive === false) return false;
+      if (showInactive ? item.isActive !== false : item.isActive === false)
+        return false;
       if (
         kind !== "domains" &&
         domainFilter !== "all" &&
@@ -338,9 +350,22 @@ export function ClinicalSettings({ clinicSlug, clinicId, canManage }) {
                         aria-label={`${inactive ? "Activer" : "Désactiver"} ${item.label}`}
                         disabled={statusPending}
                         onClick={() => changeStatus(item, inactive)}
-                        className={`inline-flex min-h-8 items-center gap-2 rounded-full px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 ${inactive ? "bg-line/60 text-muted" : "bg-success/10 text-success"}`}
+                        className={`inline-flex min-h-8 items-center gap-2 rounded-full px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 ${inactive ? "bg-line/60 text-muted" : "bg-success/15 text-success"}`}
                       >
-                        {statusPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <span className={`relative h-4 w-7 rounded-full ${inactive ? "bg-muted/40" : "bg-success/60"}`}><span className={`absolute top-0.5 size-3 rounded-full bg-white transition-transform ${inactive ? "left-0.5" : "left-3.5"}`} /></span>}
+                        {statusPending ? (
+                          <LoaderCircle
+                            className="size-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span
+                            className={`relative h-4 w-7 rounded-full ${inactive ? "bg-muted/40" : "bg-success"}`}
+                          >
+                            <span
+                              className={`absolute top-0.5 size-3 rounded-full bg-surface transition-transform ${inactive ? "left-0.5" : "left-3.5"}`}
+                            />
+                          </span>
+                        )}
                         {inactive ? "Inactif" : "Actif"}
                       </button>
                     ) : (
@@ -358,37 +383,47 @@ export function ClinicalSettings({ clinicSlug, clinicId, canManage }) {
 
             {rows.length === 0 && (
               <li className="col-span-full flex flex-col items-center gap-2 px-4 py-10 text-center">
-                {showInactive && !allRows[kind].some((item) => item.isActive === false) && (
-                  <ArchiveX className="size-8 text-muted" aria-hidden="true" />
-                )}
+                {showInactive &&
+                  !allRows[kind].some((item) => item.isActive === false) && (
+                    <ArchiveX
+                      className="size-8 text-muted"
+                      aria-hidden="true"
+                    />
+                  )}
                 <p className="font-medium">
-                  {showInactive && !allRows[kind].some((item) => item.isActive === false)
+                  {showInactive &&
+                  !allRows[kind].some((item) => item.isActive === false)
                     ? "Aucun élément inactif"
                     : hasFilters
-                    ? "Aucun résultat"
-                    : "Aucun élément pour le moment"}
+                      ? "Aucun résultat"
+                      : "Aucun élément pour le moment"}
                 </p>
                 <p className="text-sm text-muted">
-                  {showInactive && !allRows[kind].some((item) => item.isActive === false)
+                  {showInactive &&
+                  !allRows[kind].some((item) => item.isActive === false)
                     ? "Tous les éléments de cette catégorie sont actifs."
                     : hasFilters
-                    ? "Essayez un autre mot-clé ou retirez les filtres."
-                    : "Ajoutez un premier élément pour commencer."}
+                      ? "Essayez un autre mot-clé ou retirez les filtres."
+                      : "Ajoutez un premier élément pour commencer."}
                 </p>
-                {hasFilters && !(showInactive && !allRows[kind].some((item) => item.isActive === false)) && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setQuery("");
-                      setDomainFilter("all");
-                      setShowInactive(false);
-                    }}
-                  >
-                    <X aria-hidden="true" /> Réinitialiser les filtres
-                  </Button>
-                )}
+                {hasFilters &&
+                  !(
+                    showInactive &&
+                    !allRows[kind].some((item) => item.isActive === false)
+                  ) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setQuery("");
+                        setDomainFilter("all");
+                        setShowInactive(false);
+                      }}
+                    >
+                      <X aria-hidden="true" /> Réinitialiser les filtres
+                    </Button>
+                  )}
               </li>
             )}
           </ul>
@@ -484,7 +519,11 @@ export function ClinicalSettings({ clinicSlug, clinicId, canManage }) {
                 Annuler
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+                {saving ? (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Check aria-hidden="true" />
+                )}
                 {saving ? "Enregistrement…" : "Enregistrer"}
               </Button>
             </div>

@@ -19,6 +19,7 @@
   --warning: #755912;
   --danger: #a43316;
   --info: #315d8a;
+  --violet: #701cd6;
   --radius: 0.75rem;
 }
 
@@ -56,9 +57,29 @@
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-success: var(--success);
+  --color-success-soft: color-mix(in srgb, var(--success) 10%, var(--surface));
   --color-warning: var(--warning);
+  --color-warning-soft: color-mix(in srgb, var(--warning) 10%, var(--surface));
   --color-danger: var(--danger);
+  --color-danger-soft: color-mix(in srgb, var(--danger) 10%, var(--surface));
   --color-info: var(--info);
+  --color-info-soft: color-mix(in srgb, var(--info) 10%, var(--surface));
+  --color-ring-soft: color-mix(in srgb, var(--ring) 10%, var(--surface));
+  --color-indigo: var(--info);
+  --color-indigo-soft: color-mix(in srgb, var(--info) 10%, var(--surface));
+  --color-teal: var(--success);
+  --color-teal-soft: color-mix(in srgb, var(--success) 10%, var(--surface));
+  --color-amber: var(--warning);
+  --color-amber-soft: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  --color-coral: var(--danger);
+  --color-coral-soft: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  --color-plum: var(--accent);
+  --color-plum-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --color-steel: var(--text-muted);
+  --color-steel-soft: var(--surface-soft);
+  --color-olive: var(--success);
+  --color-olive-soft: color-mix(in srgb, var(--success) 10%, var(--surface));
+  --color-line-strong: color-mix(in srgb, var(--border) 75%, var(--text));
   --color-background: var(--bg);
   --color-foreground: var(--text);
   --color-card: var(--surface);
@@ -147,7 +168,9 @@ a[aria-disabled="true"],
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 120ms ease, visibility 120ms ease;
+  transition:
+    opacity 120ms ease,
+    visibility 120ms ease;
 }
 
 [data-tooltip][data-tooltip-side="top"]::after {

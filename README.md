@@ -578,57 +578,18 @@ réel.
 
 ## 8. Identité visuelle et UX
 
-### Palettes validées pour le MVP
+### Palette de couleurs
 
-Les deux palettes ci-dessous sont fournies par le fondateur. La palette
-Professional est appliquée par défaut ; Family est activée avec
-`.family-theme`. Les échelles complètes sont aussi enregistrées dans
-`tailwind.config.js`.
+`src/styles/globals.css` est la source unique des couleurs de l'application.
+Les variables `:root` définissent les surfaces, le texte, les actions, les
+états et les accents sémantiques. Les classes utilitaires Tailwind exposent
+ces mêmes variables ; aucune seconde palette n'est maintenue dans la
+configuration Tailwind. Le portail famille partage la palette et conserve
+son rayon de bordure plus généreux.
 
-#### Professional — Platform Owner, Cabinet, authentification et public
-
-| Échelle | 100 | 200 | 300 | 400 | 500 / défaut | 600 | 700 | 800 | 900 |
-|---|---|---|---|---|---|---|---|---|---|
-| `space_indigo` | `#07070c` | `#0d0d17` | `#141423` | `#1b1b2f` | `#22223b` | `#40406f` | `#6060a3` | `#9595c2` | `#cacae0` |
-| `dusty_grape` | `#0f1015` | `#1e1f2a` | `#2c2f3f` | `#3b3e54` | `#4a4e69` | `#666b8f` | `#8b8fac` | `#b1b4c8` | `#d8dae3` |
-| `lilac_ash` | `#1f1c1f` | `#3f383e` | `#5e535c` | `#7d6f7b` | `#9a8c98` | `#aea4ad` | `#c3bbc1` | `#d7d2d6` | `#ebe8ea` |
-| `almond_silk` | `#2e1f1c` | `#5b3e38` | `#895d54` | `#ad8279` | `#c9ada7` | `#d4bdb8` | `#dececa` | `#e9dedc` | `#f4efed` |
-| `parchment` | `#3f2a1e` | `#7f543d` | `#b58165` | `#d3b5a4` | `#f2e9e4` | `#f4ede9` | `#f7f1ee` | `#faf6f4` | `#fcfaf9` |
-
-| Jeton sémantique | Valeur | Usage |
-|---|---|---|
-| `--primary` / `--primary-hover` | `#22223b` / `#40406f` | Actions / survol |
-| `--primary-fg` | `#f2e9e4` | Texte sur l'action primaire |
-| `--text` / `--text-muted` | `#22223b` / `#4a4e69` | Texte principal / secondaire |
-| `--bg` / `--surface` / `--surface-soft` | `#f2e9e4` / `#fcfaf9` / `#f7f1ee` | Fond / carte / surface douce |
-| `--border` / `--accent` / `--ring` | `#c9ada7` / `#9a8c98` / `#6060a3` | Bordure / décoration / focus |
-| `--success` / `--warning` / `--danger` | `#195e56` / `#755912` / `#a43316` | États accessibles sur parchment |
-| `--radius` | `0.75rem` | Rayon par défaut |
-
-#### Family — portail Famille et connexion famille
-
-| Échelle | 100 | 200 | 300 | 400 | 500 / défaut | 600 | 700 | 800 | 900 |
-|---|---|---|---|---|---|---|---|---|---|
-| `charcoal_blue` | `#080e11` | `#0f1c22` | `#172b32` | `#1f3943` | `#264653` | `#3f7489` | `#609db6` | `#95bece` | `#cadee7` |
-| `verdigris` | `#081f1d` | `#113f39` | `#195e56` | `#217e73` | `#2a9d8f` | `#3acbba` | `#6cd8cb` | `#9de5dc` | `#cef2ee` |
-| `tuscan_sun` | `#3b2c09` | `#755912` | `#b0851a` | `#e0ad2e` | `#e9c46a` | `#edd086` | `#f1dca4` | `#f6e7c3` | `#faf3e1` |
-| `sandy_brown` | `#401f04` | `#803e09` | `#c05e0d` | `#f07e22` | `#f4a261` | `#f6b681` | `#f8c8a1` | `#fbdac0` | `#fdede0` |
-| `burnt_peach` | `#371107` | `#6e220f` | `#a43316` | `#db441e` | `#e76f51` | `#ec8b73` | `#f1a896` | `#f5c5b9` | `#fae2dc` |
-
-| Jeton sémantique | Valeur | Usage |
-|---|---|---|
-| `--primary` / `--primary-hover` | `#217e73` / `#195e56` | Actions / survol, texte blanc |
-| `--primary-fg` | `#ffffff` | Texte sur l'action primaire |
-| `--text` / `--text-muted` | `#264653` / `#1f3943` | Texte principal / secondaire |
-| `--bg` / `--surface` / `--surface-soft` | `#faf3e1` / `#ffffff` / `#f6e7c3` | Fond / carte / surface douce |
-| `--border` / `--accent` / `--accent-2` / `--ring` | `#f8c8a1` / `#e76f51` / `#e9c46a` / `#2a9d8f` | Bordure / décoration / badge / focus |
-| `--success` / `--warning` / `--danger` | `#195e56` / `#755912` / `#a43316` | États accessibles sur Tuscan Sun 900 |
-| `--radius` | `1.25rem` | Rayon plus généreux |
-
-Les contrastes des couleurs de statut sont supérieurs à 4.5:1 sur le fond
-de leur palette. Pour Family, le primaire `#217e73` donne 4.89:1 avec du
-texte blanc sur surface blanche. Les valeurs et noms des alias Tailwind
-sont détaillés dans `docs/decisions/0001-color-palettes.md`.
+Utiliser les variantes normales pour le texte, les icônes et les indicateurs,
+et les variantes `*-soft` pour les fonds de badges, alertes et surfaces
+légères. Les couleurs WhatsApp restent celles de la marque dans leur bouton.
 
 ### Typographie
 

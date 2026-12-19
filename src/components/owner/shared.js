@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
 
 export {
   FieldError,
@@ -160,7 +161,7 @@ export function ToastViewport() {
 export function Modal({ title, onClose, children }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-fg/40 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -261,19 +262,19 @@ export function StatusBadge({ status }) {
     unknown: "Non applicable",
   };
   const descriptions = {
-    paid: "Paiement reçu.",
-    active: "Actif.",
-    trialing: "Période d’essai en cours.",
-    pending: "Facture en attente de paiement.",
-    past_due: "Échéance de paiement dépassée.",
-    cancelled: "Abonnement annulé.",
-    canceled: "Abonnement annulé.",
-    failed: "Paiement échoué.",
-    inactive: "Inactif.",
-    suspended: "Cabinet suspendu.",
-    expired: "Période expirée.",
-    unpaid: "Paiement non reçu.",
-    unknown: "Statut indisponible.",
+    paid: "Le paiement de cette période a été reçu et enregistré.",
+    active: "L’abonnement est actif et sa période de validité est en cours.",
+    trialing: "Le cabinet utilise actuellement sa période d’essai gratuite.",
+    pending: "La facture est créée et attend encore l’enregistrement du paiement.",
+    past_due: "La période est arrivée à échéance sans renouvellement confirmé.",
+    cancelled: "L’abonnement a été annulé et ne sera pas renouvelé.",
+    canceled: "L’abonnement a été annulé et ne sera pas renouvelé.",
+    failed: "Le paiement a échoué et n’a pas été confirmé.",
+    inactive: "Le compte du cabinet est désactivé.",
+    suspended: "Le cabinet est suspendu et ne peut pas utiliser son espace.",
+    expired: "La période de validité de l’abonnement est terminée.",
+    unpaid: "Aucun paiement n’a été enregistré pour la période concernée.",
+    unknown: "Le statut ne peut pas être déterminé à partir des données disponibles.",
   };
   return (
     <Badge variant={variant} title={descriptions[status] ?? status ?? "Statut inconnu"}>
@@ -282,12 +283,39 @@ export function StatusBadge({ status }) {
   );
 }
 
+export function PaymentMethodBadge({ method }) {
+  const methods = {
+    cash: {
+      label: "Espèces",
+      description: "Paiement enregistré en espèces.",
+      variant: "info",
+    },
+    bank_transfer: {
+      label: "Virement bancaire",
+      description: "Paiement enregistré par virement bancaire.",
+      variant: "secondary",
+    },
+  };
+  const paymentMethod = methods[method];
+  return (
+    <Badge
+      variant={paymentMethod?.variant ?? "outline"}
+      title={
+        paymentMethod?.description ??
+        "Aucun mode de paiement n’a encore été enregistré pour cette facture."
+      }
+    >
+      {paymentMethod?.label ?? "Non renseigné"}
+    </Badge>
+  );
+}
+
 export function ErrorBanner({ message }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm text-danger">
+    <Alert variant="danger" className="rounded-lg p-3">
       {message}
-    </p>
+    </Alert>
   );
 }
 
