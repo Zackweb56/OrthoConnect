@@ -482,12 +482,12 @@ export function PatientsManagement({ clinicSlug, permissions }) {
       <ErrorBanner message={error} />
 
       <section className="space-y-3" aria-label="Statistiques des patients">
-        <div>
+        {/* <div>
           <h3 className="text-sm font-semibold">Vue d’ensemble</h3>
           <p className="mt-1 text-xs text-muted">
             Nombre de dossiers patients, répartis selon leur statut.
           </p>
-        </div>
+        </div> */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {patientStatistics.map((item) => {
             const Icon = item.Icon;

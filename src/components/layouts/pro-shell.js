@@ -69,39 +69,48 @@ export function ProShell({ nav, title, user, clinicId, children, permissions = [
     const channel = pusher.subscribe(channelName);
     const readySound = new Audio("/assets/sounds/sound_type_01.mp3");
     readySound.preload = "auto";
-    let audioUnlocked = false;
-    let readySoundPending = false;
-    const playReadySound = () => {
-      readySound.currentTime = 0;
-      readySound.play().then(() => {
-        audioUnlocked = true;
-        readySoundPending = false;
+    const pingSound = new Audio("/assets/sounds/sound_type_02.mp3");
+    pingSound.preload = "auto";
+    const sounds = [
+      { audio: readySound, label: "Ready", unlocked: false, pending: false },
+      { audio: pingSound, label: "Ping", unlocked: false, pending: false },
+    ];
+    const playSound = (entry) => {
+      entry.audio.currentTime = 0;
+      entry.audio.play().then(() => {
+        entry.unlocked = true;
+        entry.pending = false;
       }).catch((error) => {
-        readySoundPending = true;
-        console.warn("Ready notification sound playback failed:", error);
+        entry.pending = true;
+        console.warn(`${entry.label} notification sound playback failed:`, error);
       });
     };
     const unlockAudio = () => {
-      if (audioUnlocked) return;
-      readySound.muted = true;
-      readySound.play().then(() => {
-        readySound.pause();
-        readySound.currentTime = 0;
-        readySound.muted = false;
-        audioUnlocked = true;
-        if (readySoundPending) playReadySound();
-      }).catch(() => {
-        readySound.muted = false;
-      });
+      for (const entry of sounds) {
+        if (entry.unlocked) continue;
+        entry.audio.muted = true;
+        entry.audio.play().then(() => {
+          entry.audio.pause();
+          entry.audio.currentTime = 0;
+          entry.audio.muted = false;
+          entry.unlocked = true;
+          if (entry.pending) playSound(entry);
+        }).catch(() => {
+          entry.audio.muted = false;
+        });
+      }
     };
     window.addEventListener("pointerdown", unlockAudio);
     window.addEventListener("keydown", unlockAudio);
-    channel.bind("specialist_ping", () => setShowPractitionerPing(true));
-    channel.bind("specialist_ready", playReadySound);
+    channel.bind("specialist_ping", () => {
+      setShowPractitionerPing(true);
+      playSound(sounds[1]);
+    });
+    channel.bind("specialist_ready", () => playSound(sounds[0]));
     return () => {
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
-      readySound.pause();
+      for (const entry of sounds) entry.audio.pause();
       channel.unbind_all();
       pusher.unsubscribe(channelName);
       pusher.disconnect();
@@ -112,7 +121,7 @@ export function ProShell({ nav, title, user, clinicId, children, permissions = [
     setIsPingSubmitting(true);
     try {
       await apiRequest(`/api/clinic/${encodeURIComponent(clinicSlug)}/status/ping`, { method: "POST" });
-      notifyToast("Notification envoyée.");
+      notifyToast("Appel envoyé à l’accueil.");
     } catch (error) {
       notifyToast(error.message, "error");
     } finally {
@@ -256,13 +265,13 @@ export function ProShell({ nav, title, user, clinicId, children, permissions = [
                 variant="outline"
                 size="sm"
                 className="size-10 px-0 sm:h-10 sm:w-auto sm:px-3"
-                aria-label="Appeler le praticien"
-                title="Appeler le praticien"
+                aria-label="Appeler l’accueil"
+                title="Appeler l’accueil"
                 disabled={isPingSubmitting}
                 onClick={pingPractitioner}
               >
                 {isPingSubmitting ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Bell aria-hidden="true" />}
-                <span className="hidden sm:inline">{isPingSubmitting ? "Envoi…" : "Appeler le praticien"}</span>
+                <span className="hidden sm:inline">{isPingSubmitting ? "Envoi…" : "Appeler l’accueil"}</span>
               </Button>
             )}
             <div
@@ -332,14 +341,14 @@ export function ProShell({ nav, title, user, clinicId, children, permissions = [
       </div>
       <ToastViewport />
       {showPractitionerPing && !isClinicAdmin && (
-        <Modal title="Appel du cabinet" onClose={() => setShowPractitionerPing(false)}>
+        <Modal title="Appel du praticien" onClose={() => setShowPractitionerPing(false)}>
           <div role="alert" aria-live="assertive" className="space-y-5 text-center">
             <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-danger/10 text-danger">
               <Bell className="size-10 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xl font-semibold">L’accueil vous appelle.</p>
-              <p className="mt-2 text-base text-muted">Veuillez répondre à l’appel du praticien.</p>
+              <p className="text-xl font-semibold">Le praticien vous appelle.</p>
+              <p className="mt-2 text-base text-muted">Merci de vous présenter ou de répondre dès que possible.</p>
             </div>
             <Button type="button" size="lg" onClick={() => setShowPractitionerPing(false)}>J’ai compris</Button>
           </div>
